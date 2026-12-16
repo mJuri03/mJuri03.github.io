@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issue investigator · Kestrel demo</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+/* issue header */
+.ih{display:flex;flex-direction:column;gap:10px}
+.ih-id{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:12px var(--mono);color:var(--mute)}
+.ih h1{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--ink2);align-items:center}
+.meta>span{display:flex;gap:6px;align-items:center}
+.meta em{font:normal 12px var(--mono);color:var(--mute)}
+.who{width:18px;height:18px;border-radius:50%;background:var(--raise);border:1px solid var(--line2);display:inline-grid;place-items:center;font:600 9px var(--mono);color:var(--ink2);flex:none}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:20px;align-items:start}
+.side-col{position:sticky;top:76px;display:flex;flex-direction:column;gap:16px}
+
+/* trace */
+.counters{display:flex;gap:14px;font:12px var(--mono);color:var(--mute);flex-wrap:wrap}
+.counters b{color:var(--ink2);font-weight:500}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--ok)}
+.trace{list-style:none;padding:4px 16px 18px}
+.st{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding-top:14px}
+.st::before{content:"";position:absolute;left:10.5px;top:36px;bottom:-14px;width:1px;background:var(--line)}
+.st:last-child::before{display:none}
+.nd{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 10px var(--mono);background:var(--bg2);border:1px solid var(--line2);color:var(--mute);position:relative;z-index:1}
+.st.think .nd{border-style:dashed}
+.st.tool .nd{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,transparent)}
+.st.ask .nd{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent);background:var(--warn-soft)}
+.st.done .nd{color:var(--acc-ink);background:var(--acc);border-color:var(--acc)}
+.bd{min-width:0;display:flex;flex-direction:column;gap:8px}
+.lbl{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;gap:8px;align-items:center;min-height:22px}
+.lbl .sp{flex:1}
+.lbl time{text-transform:none;letter-spacing:0}
+.thought{color:var(--ink2);font-size:13.5px}
+.thought b{color:var(--ink);font-weight:500}
+.thought code,.ask-q code{background:var(--raise);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px}
+
+details.call{border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);overflow:hidden}
+details.call summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px 10px;padding:8px 12px;font:12.5px var(--mono);flex-wrap:wrap}
+details.call summary::-webkit-details-marker{display:none}
+details.call summary::before{content:"";width:6px;height:6px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.call[open] summary::before{transform:rotate(45deg)}
+details.call summary:hover{background:var(--raise)}
+.fn{color:var(--ink);font-weight:500;overflow-wrap:anywhere;min-width:0;flex:1 1 220px}
+.fn i{font-style:normal;color:var(--mute);font-weight:400}
+.sum-r{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--mute);font-size:11.5px}
+.ret{color:var(--ink2);font:12.5px var(--sans);width:100%;padding-left:16px;overflow-wrap:anywhere}
+.ret::before{content:"\2192  ";color:var(--mute)}
+.io{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}
+.io>div{min-width:0;padding:10px 12px}
+.io>div+div{border-left:1px solid var(--line)}
+.io h4{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:6px}
+.io pre{font:11.5px/1.6 var(--mono);color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+.k{color:var(--info)}.s{color:var(--ok)}.n{color:var(--warn)}.c{color:var(--mute)}.x{color:var(--bad)}
+
+.ask-card{border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:var(--r);overflow:hidden}
+.ask-q{padding:10px 12px;background:var(--warn-soft);font-size:13.5px}
+.ask-q small{display:block;font:11.5px var(--mono);color:var(--mute);margin-top:4px}
+.ask-opts{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line)}
+.opt{font:12px var(--mono);padding:3px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--mute)}
+.opt.on{border-color:var(--acc);background:var(--acc-soft);color:var(--ink)}
+.ans{display:flex;gap:10px;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel);font-size:13.5px}
+.ans .who{margin-top:2px}
+.ans p span{font:11.5px var(--mono);color:var(--mute);display:block;margin-top:2px}
+
+.trace-foot{display:flex;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--mute);flex-wrap:wrap}
+.trace-foot .sp{flex:1}
+.trace-foot .btn{font-family:var(--sans)}
+
+/* outcome */
+.oc-sec{padding:14px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.panel-h+.oc-sec{border-top:0}
+.oc-h{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;align-items:center;gap:8px}
+.oc-h .sp{flex:1}
+.oc-h .tag{text-transform:none;letter-spacing:0}
+.why{list-style:none;display:flex;flex-direction:column}
+.why li{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:13px;color:var(--ink2);padding:5px 0;border-top:1px dashed var(--line)}
+.why li:first-child{border-top:0}
+.why li span{font:500 11px var(--mono);color:var(--mute);padding-top:2px}
+.why li:last-child{color:var(--ink)}
+.why li:last-child span{color:var(--bad)}
+.acts{list-style:none;display:flex;flex-direction:column;gap:9px}
+.acts li{display:grid;grid-template-columns:14px 1fr;gap:9px;font-size:13px}
+.acts li::before{content:"";width:12px;height:12px;border:1.5px solid var(--line2);border-radius:3px;margin-top:3px}
+.acts small{display:block;font:11.5px var(--mono);color:var(--mute)}
+.eff{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;align-items:center}
+.eff .bar{grid-column:1/-1}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nums .stat{padding:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg2)}
+.nums .stat b{font-size:18px}
+.nums .stat span{font-size:11px}
+.sign{padding:14px 16px;border-top:1px solid var(--line);background:var(--bg2);border-radius:0 0 var(--r2) var(--r2);display:flex;flex-direction:column;gap:10px}
+.sign .row{flex-wrap:wrap}
+.sign .btn.pri{flex:1;justify-content:center}
+.lock{display:flex;gap:8px;font-size:12px;color:var(--mute);line-height:1.45}
+.lock svg{width:14px;height:14px;flex:none;margin-top:1px}
+.conf{display:flex;gap:6px;align-items:center;font:12px var(--mono);color:var(--mute);font-weight:400}
+.conf .bar{width:56px}
+
+.ev{list-style:none;font-size:12.5px}
+.ev li{display:flex;gap:8px;align-items:baseline;padding:7px 16px;border-top:1px solid var(--line)}
+.ev li:first-child{border-top:0}
+.ev .mono{font-size:11.5px;color:var(--mute);flex:none;width:52px}
+.ev a{color:var(--ink2);overflow-wrap:anywhere}
+.ev a:hover{color:var(--ink);text-decoration:underline}
+
+@media (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr) 340px}}
+@media (max-width:860px){
+  .cols{grid-template-columns:1fr}
+  .side-col{position:static}
+  .io{grid-template-columns:1fr}
+  .io>div+div{border-left:0;border-top:1px solid var(--line)}
+  .sum-r{margin-left:16px}
+  .ih h1{font-size:19px}
+  .panel-h{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="../index.html"><i>K</i>Kestrel</a>
+    <div class="grp">Documents</div>
+    <a href="../doc-versions/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>Doc versions</a>
+    <a href="../regulation-advisor/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 2 4v4c0 3.5 2.6 5.6 6 6.5 3.4-.9 6-3 6-6.5V4z"/></svg>Regulation advisor</a>
+    <div class="grp">Agents</div>
+    <a href="../capa-agent/index.html" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>Issue investigator</a>
+    <a href="../client-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5 6 8l3 3 5-7.5"/></svg>Client finder</a>
+    <a href="../code-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5.5 4-4 4 4 4M10.5 4l4 4-4 4"/></svg>Code agent</a>
+    <div class="grp">Imaging</div>
+    <a href="../anomaly-detector/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 13.5 4.7v6.6L8 14.5 2.5 11.3V4.7z"/></svg>Cell anomalies</a>
+    <a href="../segmentation/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M4 11c2-5 5-6 8-6"/></svg>Segmentation</a>
+    <div class="foot">Demo · fake data<br><a href="../../index.html">Juri Moon</a></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Halden Eye Imaging Lab / Quality issues / <b>CAPA-0142</b></div>
+      <div class="sp"></div>
+      <div class="search">Search<span class="kbd">⌘K</span></div>
+      <div class="avatar">RA</div>
+    </header>
+    <main class="page">
+      <div class="tour"><b>Demo</b>An AI agent digs into one quality problem, shows every step it took, and proposes a fix that a person must approve before anything changes.</div>
+
+      <section class="ih">
+        <div class="ih-id">
+          <span>CAPA-0142</span><span>·</span><span>Study HX-311, retina, phase 2</span><span>·</span><span>Site 207</span>
+        </div>
+        <h1>12 image sets from Site 207 arrived without visit dates</h1>
+        <div class="meta">
+          <span class="tag bad"><span class="dot"></span>Major</span>
+          <span class="tag warn">Awaiting approval</span>
+          <span><em>Opened</em>Dec 4, 2026</span>
+          <span><em>Owner</em><span class="who">MO</span>Maren Okafor, QA lead</span>
+          <span><em>Raised by</em>Intake check</span>
+          <span><em>Due</em>Dec 18, 2026</span>
+        </div>
+      </section>
+
+      <div class="cols">
+        <!-- investigation trace -->
+        <section class="panel">
+          <div class="panel-h">
+            Investigation trace
+            <span class="sp"></span>
+            <div class="counters">
+              <span class="live"><span class="dot"></span>finished</span>
+              <span><b>11</b> steps</span>
+              <span><b>7</b> tool calls</span>
+              <span><b>48.2k</b> tokens</span>
+              <span><b>3m 41s</b></span>
+            </div>
+          </div>
+
+          <ol class="trace">
+            <li class="st think">
+              <div class="nd">1</div>
+              <div class="bd">
+                <div class="lbl">Reasoning<span class="sp"></span><time>09:14:02</time></div>
+                <p class="thought">The intake check flagged Site 207 on Dec 4. First I need the exact records: which image sets, when they came in, and whether anything else is missing besides the visit date.</p>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">2</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:14:04</time></div>
+                <details class="call" open>
+                  <summary><span class="fn">query_intake_db<i>(site=207, field="visit_date")</i></span><span class="sum-r"><span class="tag ok">200</span>0.84s</span><span class="ret">12 rows, uploaded Nov 18 to Dec 3, 9 subjects</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"study"</span>: <span class="s">"HX-311"</span>,
+  <span class="k">"site"</span>: <span class="n">207</span>,
+  <span class="k">"where"</span>: <span class="s">"visit_date IS NULL"</span>,
+  <span class="k">"since"</span>: <span class="s">"2026-09-01"</span>,
+  <span class="k">"cols"</span>: [<span class="s">"set_id"</span>, <span class="s">"subject"</span>,
+           <span class="s">"uploaded_at"</span>, <span class="s">"manifest_ver"</span>]
+}</pre></div>
+                    <div><h4>Result</h4><pre>{
+  <span class="k">"rows"</span>: <span class="n">12</span>,
+  <span class="k">"subjects"</span>: <span class="n">9</span>,
+  <span class="k">"first"</span>: <span class="s">"2026-11-18T15:02Z"</span>,
+  <span class="k">"last"</span>: <span class="s">"2026-12-03T10:47Z"</span>,
+  <span class="k">"manifest_ver"</span>: { <span class="s">"3.2"</span>: <span class="n">12</span> },
+  <span class="k">"other_missing"</span>: <span class="n">0</span>
+}</pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st think">
+              <div class="nd">3</div>
+              <div class="bd">
+                <div class="lbl">Reasoning<span class="sp"></span><time>09:14:11</time></div>
+                <p class="thought">Every bad set uses manifest <b>version 3.2</b>. Site 207 sent 41 sets before Nov 18 on version 3.1 and none had a missing date. The template change is the first suspect, not the people at the site.</p>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">4</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:14:13</time></div>
+                <details class="call" open>
+                  <summary><span class="fn">compare_upload_manifest<i>("v3.1", "v3.2")</i></span><span class="sum-r"><span class="tag ok">200</span>1.20s</span><span class="ret">1 column renamed: VisitDate is now Visit_Dt</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"left"</span>:  <span class="s">"manifest_template_v3.1.csv"</span>,
+  <span class="k">"right"</span>: <span class="s">"manifest_template_v3.2.csv"</span>,
+  <span class="k">"sample"</span>: <span class="s">"S207-UP-1188"</span>
+}</pre></div>
+                    <div><h4>Result</h4><pre>{
+  <span class="k">"renamed"</span>: [[<span class="s">"VisitDate"</span>, <span class="s">"Visit_Dt"</span>]],
+  <span class="k">"added"</span>: [<span class="s">"OperatorID"</span>],
+  <span class="k">"parser_maps"</span>: [<span class="s">"VisitDate"</span>],
+  <span class="k">"sample_value"</span>: <span class="s">"2026-11-17"</span>
+  <span class="c">// date is in the file, parser skips it</span>
+}</pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">5</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:14:20</time></div>
+                <details class="call">
+                  <summary><span class="fn">read_sop<i>("SOP-IMG-014 §4.2")</i></span><span class="sum-r"><span class="tag ok">200</span>0.31s</span><span class="ret">Intake must reject a set with no visit date</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"doc"</span>: <span class="s">"SOP-IMG-014"</span>,
+  <span class="k">"rev"</span>: <span class="s">"current (rev 6)"</span>,
+  <span class="k">"section"</span>: <span class="s">"4.2 Required fields"</span>
+}</pre></div>
+                    <div><h4>Result</h4><pre><span class="c">"4.2.1 Each image set must carry subject ID,
+eye, visit name and visit date.
+4.2.3 Intake rejects a set missing any
+required field and notifies the site
+within 1 business day."</span></pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">6</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:14:24</time></div>
+                <details class="call">
+                  <summary><span class="fn">read_config<i>("intake/rules.yaml")</i></span><span class="sum-r"><span class="tag warn">mismatch</span>0.18s</span><span class="ret">visit_date rule is set to warn, SOP says reject</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"path"</span>: <span class="s">"intake/rules.yaml"</span>,
+  <span class="k">"key"</span>: <span class="s">"required.visit_date"</span>
+}</pre></div>
+                    <div><h4>Result</h4><pre>required:
+  visit_date:
+    on_missing: <span class="x">warn</span>   <span class="c"># SOP: reject</span>
+    changed: 2026-06-02
+    by: <span class="s">"t.lindqvist"</span>
+    note: <span class="s">"temp, during v3.1 rollout"</span></pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">7</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:14:31</time></div>
+                <details class="call">
+                  <summary><span class="fn">search_site_emails<i>(site=207, q="manifest template")</i></span><span class="sum-r"><span class="tag ok">200</span>2.06s</span><span class="ret">3 threads, site was sent v3.2 on Nov 14</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"site"</span>: <span class="n">207</span>,
+  <span class="k">"query"</span>: <span class="s">"manifest template"</span>,
+  <span class="k">"from"</span>: <span class="s">"2026-11-01"</span>
+}</pre></div>
+                    <div><h4>Result</h4><pre>[
+  { <span class="k">"date"</span>: <span class="s">"Nov 14"</span>, <span class="k">"from"</span>: <span class="s">"Lab data team"</span>,
+    <span class="k">"subj"</span>: <span class="s">"New upload template v3.2"</span> },
+  { <span class="k">"date"</span>: <span class="s">"Nov 17"</span>, <span class="k">"from"</span>: <span class="s">"S207 coordinator"</span>,
+    <span class="k">"subj"</span>: <span class="s">"Re: switched to v3.2 today"</span> },
+  { <span class="k">"date"</span>: <span class="s">"Dec 4"</span>, <span class="k">"from"</span>: <span class="s">"Intake bot"</span>,
+    <span class="k">"subj"</span>: <span class="s">"12 warnings, Site 207"</span> }
+]</pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st ask">
+              <div class="nd">8</div>
+              <div class="bd">
+                <div class="lbl">Asked a person<span class="sp"></span><time>09:14:38, answered 09:16:55</time></div>
+                <div class="ask-card">
+                  <div class="ask-q">The dates are in the files under <code>Visit_Dt</code>. Can I load them as the visit dates, or must Site 207 confirm each one?<small>To Maren Okafor · needed to scope the fix</small></div>
+                  <div class="ask-opts"><span class="opt">Load as is</span><span class="opt on">Site confirms each date</span><span class="opt">Ask me later</span></div>
+                  <div class="ans"><span class="who">MO</span><p>Site confirms. Pre-fill the form with the file value so it is quick for them, but nothing goes into the record until they sign.<span>Maren Okafor · 09:16:55</span></p></div>
+                </div>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">9</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:17:02</time></div>
+                <details class="call">
+                  <summary><span class="fn">query_intake_db<i>(template="v3.2", group_by="site")</i></span><span class="sum-r"><span class="tag ok">200</span>0.92s</span><span class="ret">2 more sites have v3.2, no uploads yet</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"study"</span>: <span class="s">"*"</span>,
+  <span class="k">"template_downloads"</span>: <span class="s">"v3.2"</span>,
+  <span class="k">"group_by"</span>: <span class="s">"site"</span>
+}</pre></div>
+                    <div><h4>Result</h4><pre>[
+  { <span class="k">"site"</span>: <span class="n">207</span>, <span class="k">"uploads"</span>: <span class="n">12</span> },
+  { <span class="k">"site"</span>: <span class="n">112</span>, <span class="k">"uploads"</span>: <span class="n">0</span> },
+  { <span class="k">"site"</span>: <span class="n">318</span>, <span class="k">"uploads"</span>: <span class="n">0</span> }
+]</pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st tool">
+              <div class="nd">10</div>
+              <div class="bd">
+                <div class="lbl">Tool call<span class="sp"></span><time>09:17:06</time></div>
+                <details class="call">
+                  <summary><span class="fn">check_downstream<i>(set_ids=[12 ids])</i></span><span class="sum-r"><span class="tag ok">200</span>0.47s</span><span class="ret">0 sets graded yet, 3 queued for a reader</span></summary>
+                  <div class="io">
+                    <div><h4>Args</h4><pre>{
+  <span class="k">"set_ids"</span>: [<span class="s">"S207-UP-1188"</span>, <span class="c">...</span>,
+              <span class="s">"S207-UP-1231"</span>],
+  <span class="k">"stages"</span>: [<span class="s">"queue"</span>, <span class="s">"grading"</span>, <span class="s">"export"</span>]
+}</pre></div>
+                    <div><h4>Result</h4><pre>{
+  <span class="k">"queued"</span>: <span class="n">3</span>,
+  <span class="k">"graded"</span>: <span class="n">0</span>,
+  <span class="k">"exported_to_sponsor"</span>: <span class="n">0</span>,
+  <span class="k">"window_risk"</span>: <span class="s">"none"</span>
+}</pre></div>
+                  </div>
+                </details>
+              </div>
+            </li>
+
+            <li class="st done">
+              <div class="nd">11</div>
+              <div class="bd">
+                <div class="lbl">Conclusion<span class="sp"></span><time>09:17:43</time></div>
+                <p class="thought">Two faults lined up: the new template renamed the date column without a parser test, and the intake rule that should have stopped these sets was left on <code>warn</code> since June. No grading has used the bad records, so the fix is a data correction plus two process changes. Plan drafted on the right.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="trace-foot">
+            <span>run_8f3a21 · kestrel-agent-2 · read-only tools</span>
+            <span class="sp"></span>
+            <button class="btn ghost">Export trace</button>
+            <button class="btn">Re-run</button>
+          </div>
+        </section>
+
+        <!-- outcome -->
+        <aside class="side-col">
+          <section class="panel">
+            <div class="panel-h">
+              Proposed plan
+              <span class="sp"></span>
+              <span class="conf">confidence <span class="bar"><i style="width:86%"></i></span>86%</span>
+            </div>
+
+            <div class="oc-sec">
+              <div class="nums">
+                <div class="stat"><b>12</b><span>image sets</span></div>
+                <div class="stat"><b>9</b><span>subjects</span></div>
+                <div class="stat"><b>0</b><span>grades hit</span></div>
+              </div>
+            </div>
+
+            <div class="oc-sec">
+              <div class="oc-h">Root cause · 5 whys</div>
+              <ol class="why">
+                <li><span>why 1</span>Sets have no visit date in the database.</li>
+                <li><span>why 2</span>The parser read no value for the date.</li>
+                <li><span>why 3</span>Template v3.2 renamed VisitDate to Visit_Dt.</li>
+                <li><span>why 4</span>The template was released without a parser test.</li>
+                <li><span>root</span>No step ties template changes to intake rules, and the reject rule was left on warn.</li>
+              </ol>
+            </div>
+
+            <div class="oc-sec">
+              <div class="oc-h">Corrective action<span class="sp"></span><span class="tag">fix now</span></div>
+              <ul class="acts">
+                <li><div>Site 207 confirms 12 dates on pre-filled forms<small>Site coordinator · by Dec 11</small></div></li>
+                <li><div>Parser reads Visit_Dt as the visit date<small>Data team · change CC-0388</small></div></li>
+                <li><div>Hold 3 queued sets until dates are signed<small>Reading queue · today</small></div></li>
+              </ul>
+            </div>
+
+            <div class="oc-sec">
+              <div class="oc-h">Preventive action<span class="sp"></span><span class="tag">stop repeats</span></div>
+              <ul class="acts">
+                <li><div>Set visit_date rule back to reject, per SOP<small>intake/rules.yaml · CC-0389</small></div></li>
+                <li><div>Template releases need a parser test run<small>SOP-IMG-014 rev 7 · Dec 31</small></div></li>
+                <li><div>Warn Sites 112 and 318 before first upload<small>Lab data team · Dec 10</small></div></li>
+              </ul>
+            </div>
+
+            <div class="oc-sec">
+              <div class="oc-h">Effectiveness check<span class="sp"></span><span class="tag info">due Feb 15, 2027</span></div>
+              <div class="eff">
+                <span>0 missing dates in next 60 v3.2 uploads</span><span class="mono mute">0 / 60</span>
+                <div class="bar"><i style="width:0"></i></div>
+              </div>
+            </div>
+
+            <div class="sign">
+              <div class="row">
+                <button class="btn pri">Approve plan</button>
+                <button class="btn">Request changes</button>
+              </div>
+              <div class="lock"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Nothing changes until a person signs. The agent only read data; each action runs after the owner's e-signature.</div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-h">Evidence<span class="sp"></span><span class="mono mute" style="font-size:12px;font-weight:400">5 sources</span></div>
+            <ul class="ev">
+              <li><span class="mono">step 2</span><a href="#">Intake rows, Site 207, 12 records</a></li>
+              <li><span class="mono">step 4</span><a href="#">Template diff v3.1 to v3.2</a></li>
+              <li><span class="mono">step 5</span><a href="#">SOP-IMG-014 rev 6, §4.2</a></li>
+              <li><span class="mono">step 6</span><a href="#">intake/rules.yaml, line 41</a></li>
+              <li><span class="mono">step 7</span><a href="#">Email: "switched to v3.2 today"</a></li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

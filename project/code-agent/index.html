@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code agent · Kestrel demo</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+.chg-id{font:500 12px var(--mono);color:var(--mute);display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12.5px;color:var(--mute);margin-top:8px}
+.meta .br{font:12px var(--mono);color:var(--ink2);background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.meta a{color:var(--info)}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ask{display:grid;grid-template-columns:1fr 1fr}
+.ask>div{padding:14px 16px;min-width:0}
+.ask>div+div{border-left:1px solid var(--line)}
+.lbl{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.lbl .sp{flex:1}
+.who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin-bottom:8px}
+.who b{color:var(--ink);font-weight:500}
+.av{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 10px var(--mono);background:var(--raise);border:1px solid var(--line2);color:var(--ink2);flex:none}
+.av.bot{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.quote{border-left:2px solid var(--line2);padding:2px 0 2px 12px;color:var(--ink);font-size:13.5px}
+.quote code{background:var(--raise);border-radius:4px;padding:0 4px;font-size:12px}
+.steps{list-style:none;display:flex;flex-direction:column;gap:9px}
+.steps li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;font-size:13px;align-items:start}
+.steps svg{width:16px;height:16px;color:var(--ok);margin-top:2px}
+.steps small{display:block;color:var(--mute);font:11.5px var(--mono);margin-top:1px;overflow-wrap:anywhere}
+.steps em{font:11.5px var(--mono);color:var(--mute);font-style:normal;margin-top:2px}
+.tabs-h{display:flex;align-items:center;gap:8px;padding:0 12px 0 6px;border-bottom:1px solid var(--line)}
+.tabs-h [data-tabs]{border-bottom:0;flex:1;min-width:0;overflow-x:auto}
+.tabs-h [data-tabs] button{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.cnt{font:11px var(--mono);background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:0 6px;color:var(--ink2)}
+.pane{padding:14px;display:flex;flex-direction:column;gap:12px}
+.sumbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12.5px;color:var(--mute)}
+.sumbar .sp{flex:1}
+.plus{color:var(--ok)}.minus{color:var(--bad)}
+.file{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg2)}
+.file summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;background:var(--raise);font-size:12.5px;border-bottom:1px solid var(--line)}
+.file summary::-webkit-details-marker{display:none}
+.file summary svg{width:14px;height:14px;color:var(--mute);transition:transform .15s}
+.file[open] summary svg{transform:rotate(90deg)}
+.file .fn{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.file .sp{flex:1}
+.sq{display:flex;gap:2px}.sq b{width:8px;height:8px;border-radius:2px;background:var(--line2)}.sq b.a{background:var(--ok)}
+.diff{overflow-x:auto}
+.diff table{border-collapse:collapse;font:12px/1.65 var(--mono);width:100%;min-width:max-content}
+.diff td{padding:0 10px;white-space:pre;vertical-align:top;height:20px}
+.diff td:nth-child(-n+2){width:1%;text-align:right;color:var(--mute);user-select:none;padding:0 8px;font-size:11px;border-right:1px solid var(--line)}
+.diff td:last-child{color:var(--ink2);width:100%}
+.diff td i{font-style:normal;display:inline-block;width:14px;color:var(--mute);user-select:none}
+.diff tr.ad td{background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.diff tr.ad td:last-child{color:var(--ink)}
+.diff tr.ad td:nth-child(-n+2){background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.diff tr.ad i{color:var(--ok)}
+.diff tr.rm td{background:color-mix(in srgb,var(--bad) 11%,transparent)}
+.diff tr.rm td:nth-child(-n+2){background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.diff tr.rm i{color:var(--bad)}
+.diff tr.hk td{background:var(--info-soft);color:var(--info);padding-top:3px;padding-bottom:3px}
+.note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--raise);font-size:12.5px;color:var(--ink2)}
+.note .av{margin-top:1px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--r)}
+.stats .stat{padding:12px 14px}
+.stats .stat+.stat{border-left:1px solid var(--line)}
+.stats .stat b small{font-size:13px;color:var(--mute);font-weight:500}
+.term{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.term-h{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);font:11.5px var(--mono);color:var(--mute);flex-wrap:wrap}
+.term-h .sp{flex:1}
+.term pre{margin:0;padding:12px 14px;font:12px/1.7 var(--mono);color:var(--ink2);overflow-x:auto}
+.term .g{color:var(--ok)}.term .m{color:var(--mute)}.term .y{color:var(--warn)}.term .w{color:var(--ink)}.term .a{color:var(--info)}
+.cov td:nth-child(n+2),.cov th:nth-child(n+2){text-align:right;font-family:var(--mono);white-space:nowrap}
+.cov td:first-child{font-family:var(--mono);font-size:12.5px}
+.cov .bar{width:90px;display:inline-block;vertical-align:middle;margin-right:8px}
+.tl{list-style:none;position:relative;display:flex;flex-direction:column}
+.tl:before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:1px;background:var(--line)}
+.tl li{display:grid;grid-template-columns:22px 1fr auto;gap:12px;padding:9px 0;position:relative;font-size:13px;align-items:start}
+.tl li .av{position:relative;z-index:1}
+.tl .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line2);position:relative;z-index:1;color:var(--mute)}
+.tl .ic svg{width:12px;height:12px}
+.tl .ic.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.tl small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.tl time{font:11.5px var(--mono);color:var(--mute);white-space:nowrap;margin-top:2px}
+.sha{font:12px var(--mono);color:var(--info);background:var(--info-soft);border-radius:4px;padding:0 5px}
+.ver{font:11.5px var(--mono);color:var(--ink2);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
+.rail{position:sticky;top:72px}
+.sec{padding:14px 16px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:12.5px}
+.kv dt{color:var(--mute)}
+.kv dd{text-align:right;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.risk{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.risk .meter{display:flex;gap:3px;flex:1}
+.risk .meter i{height:6px;flex:1;border-radius:2px;background:var(--line)}
+.risk .meter i.on{background:var(--ok)}
+.small{font-size:12.5px;color:var(--ink2)}
+.reqs{display:flex;flex-direction:column;gap:6px}
+.req{display:flex;gap:8px;align-items:baseline;font-size:12.5px}
+.req b{font:500 12px var(--mono);color:var(--ink);flex:none}
+.req span{color:var(--ink2)}
+.appr{display:flex;flex-direction:column;gap:10px}
+.appr>div{display:flex;align-items:center;gap:10px;font-size:13px}
+.appr>div>span:nth-child(2){flex:1;min-width:0}
+.appr small{display:block;color:var(--mute);font-size:11.5px}
+.gate{display:flex;flex-direction:column;gap:8px}
+.gate .btn{justify-content:center;width:100%}
+.btn[disabled]{background:var(--raise);border-color:var(--line2);color:var(--mute);cursor:not-allowed}
+.btn[disabled]:active{transform:none}
+.gate p{font-size:12px;color:var(--mute);text-align:center}
+.gate .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn svg{width:14px;height:14px}
+.prog{display:flex;gap:4px;margin-top:10px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}.prog i.on{background:var(--ok)}
+@media (max-width:1100px){.lay{grid-template-columns:1fr}.rail{position:static}}
+@media (max-width:860px){
+  .ask{grid-template-columns:1fr}
+  .ask>div+div{border-left:0;border-top:1px solid var(--line)}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .stat:nth-child(3){border-left:0}
+  .stats .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .cov .bar{display:none}
+  .tl li{grid-template-columns:22px 1fr}
+  .tl time{grid-column:2;margin-top:-4px}
+  .page-head h1{font-size:19px}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="../index.html"><i>K</i>Kestrel</a>
+    <div class="grp">Documents</div>
+    <a href="../doc-versions/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>Doc versions</a>
+    <a href="../regulation-advisor/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 2 4v4c0 3.5 2.6 5.6 6 6.5 3.4-.9 6-3 6-6.5V4z"/></svg>Regulation advisor</a>
+    <div class="grp">Agents</div>
+    <a href="../capa-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>Issue investigator</a>
+    <a href="../client-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5 6 8l3 3 5-7.5"/></svg>Client finder</a>
+    <a href="../code-agent/index.html" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5.5 4-4 4 4 4M10.5 4l4 4-4 4"/></svg>Code agent</a>
+    <div class="grp">Imaging</div>
+    <a href="../anomaly-detector/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 13.5 4.7v6.6L8 14.5 2.5 11.3V4.7z"/></svg>Cell anomalies</a>
+    <a href="../segmentation/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M4 11c2-5 5-6 8-6"/></svg>Segmentation</a>
+    <div class="foot">Demo · fake data<br><a href="../../index.html">Juri Moon</a></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Halden Eye Imaging Lab / <b>Code agent</b></div>
+      <div class="sp"></div>
+      <div class="search">Search<span class="kbd">⌘K</span></div>
+      <div class="avatar">RA</div>
+    </header>
+    <main class="page">
+      <div class="tour"><b>Demo</b>Someone asks for a software change in plain words; an AI agent writes and tests it, and nothing goes live until two people approve it.</div>
+      <div class="page-head">
+        <div>
+          <div class="chg-id">CHG-0087 <span class="tag warn"><span class="dot"></span>Awaiting review</span></div>
+          <h1>Flag uploads missing a visit date</h1>
+          <div class="meta">
+            <span><span class="br">agent/chg-0087-visit-date</span> into <span class="br">main</span></span>
+            <span>Linked <a href="#activity">CAPA-0142</a></span>
+            <span>Target <span class="ver">intake v1.14.0</span></span>
+            <span>Opened 14 Dec, 09:12</span>
+          </div>
+        </div>
+        <div class="sp"></div>
+        <div class="row">
+          <button class="btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h12M8 2v12"/></svg>Ask for a revision</button>
+          <button class="btn ghost">Close change</button>
+        </div>
+      </div>
+
+      <div class="lay">
+        <div class="col">
+          <section class="panel ask">
+            <div>
+              <div class="lbl">Request</div>
+              <div class="who"><span class="av">ML</span><b>Mira Lindqvist</b> Data manager · 14 Dec, 09:10</div>
+              <p class="quote">When a site uploads images without a visit date, the upload goes through and we only catch it at grading. Please flag these at intake so the coordinator gets a query the same day. Dates that are not real dates, or later than the upload, should be flagged too.</p>
+            </div>
+            <div>
+              <div class="lbl">Agent plan <span class="sp"></span><span class="tag ok">4 of 4 done</span></div>
+              <ol class="steps">
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="m5.3 8.2 1.9 1.9 3.6-3.8"/></svg><span>Read intake checks and CAPA-0142<small>intake/validators.py, 6 checks</small></span><em>0:38</em></li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="m5.3 8.2 1.9 1.9 3.6-3.8"/></svg><span>Add check_visit_date to CHECKS<small>3 finding codes, severity major</small></span><em>1:04</em></li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="m5.3 8.2 1.9 1.9 3.6-3.8"/></svg><span>Write tests, run full suite in sandbox<small>5 new cases, 48 passed</small></span><em>1:51</em></li>
+                <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="m5.3 8.2 1.9 1.9 3.6-3.8"/></svg><span>Trace to URS-12, request review<small>validation/trace_matrix.csv</small></span><em>0:39</em></li>
+              </ol>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="tabs-h">
+              <div data-tabs="chg" role="tablist">
+                <button data-tab="files" role="tab">Files changed <span class="cnt">3</span></button>
+                <button data-tab="tests" role="tab">Tests <span class="cnt">48</span></button>
+                <button data-tab="activity" role="tab">Activity <span class="cnt">9</span></button>
+              </div>
+            </div>
+
+            <div class="pane" data-pane="chg:files">
+              <div class="sumbar">
+                <span>3 files</span><span class="mono plus">+44</span><span class="mono minus">-1</span>
+                <span class="sp"></span>
+                <span class="mono">a3f9c21 to 7be01d4</span>
+                <button class="btn ghost" style="height:26px">Unified</button>
+              </div>
+              <div class="note"><span class="av bot">K</span><span><b style="color:var(--ink);font-weight:500">Agent note.</b> A missing, malformed or future visit date is now a major finding, so the upload is held and a site query is raised. Existing checks and their order are unchanged.</span></div>
+<details class="file" open><summary><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4"/></svg><span class="mono fn">intake/validators.py</span><span class="sp"></span><span class="mono plus">+20</span><span class="mono minus">-0</span><span class="sq"><b class=a></b><b class=a></b><b class=a></b><b class=a></b><b class=a></b></span></summary>
+<div class="diff"><table><tr class="hk"><td></td><td></td><td>@@ -1,8 +1,9 @@</td></tr><tr><td>1</td><td>1</td><td><i> </i>&quot;&quot;&quot;Checks run on every image upload before it enters the reading queue.&quot;&quot;&quot;</td></tr><tr><td>2</td><td>2</td><td><i> </i> </td></tr><tr><td>3</td><td>3</td><td><i> </i>from dataclasses import dataclass</td></tr><tr class="ad"><td></td><td>4</td><td><i>+</i>from datetime import date</td></tr><tr><td>4</td><td>5</td><td><i> </i> </td></tr><tr><td>5</td><td>6</td><td><i> </i>from intake.models import Upload</td></tr><tr><td>6</td><td>7</td><td><i> </i> </td></tr><tr><td>7</td><td>8</td><td><i> </i> </td></tr><tr><td>8</td><td>9</td><td><i> </i>@dataclass(frozen=True)</td></tr><tr class="hk"><td></td><td></td><td>@@ -58,7 +59,26 @@ def check_eye_label(upload: Upload) -&gt; Finding | None:</td></tr><tr><td>58</td><td>59</td><td><i> </i>    return None</td></tr><tr><td>59</td><td>60</td><td><i> </i> </td></tr><tr><td>60</td><td>61</td><td><i> </i> </td></tr><tr class="ad"><td></td><td>62</td><td><i>+</i>def check_visit_date(upload: Upload) -&gt; Finding | None:</td></tr><tr class="ad"><td></td><td>63</td><td><i>+</i>    &quot;&quot;&quot;Flag an upload whose visit date is missing, malformed or in the future.&quot;&quot;&quot;</td></tr><tr class="ad"><td></td><td>64</td><td><i>+</i>    visit = upload.metadata.get(&quot;visit_date&quot;)</td></tr><tr class="ad"><td></td><td>65</td><td><i>+</i>    if not visit:</td></tr><tr class="ad"><td></td><td>66</td><td><i>+</i>        return Finding(</td></tr><tr class="ad"><td></td><td>67</td><td><i>+</i>            code=&quot;VISIT_DATE_MISSING&quot;,</td></tr><tr class="ad"><td></td><td>68</td><td><i>+</i>            severity=&quot;major&quot;,</td></tr><tr class="ad"><td></td><td>69</td><td><i>+</i>            message=&quot;Upload has no visit date; hold for site query.&quot;,</td></tr><tr class="ad"><td></td><td>70</td><td><i>+</i>        )</td></tr><tr class="ad"><td></td><td>71</td><td><i>+</i>    try:</td></tr><tr class="ad"><td></td><td>72</td><td><i>+</i>        parsed = date.fromisoformat(visit)</td></tr><tr class="ad"><td></td><td>73</td><td><i>+</i>    except ValueError:</td></tr><tr class="ad"><td></td><td>74</td><td><i>+</i>        return Finding(&quot;VISIT_DATE_INVALID&quot;, &quot;major&quot;, f&quot;Visit date {visit!r} is not YYYY-MM-DD.&quot;)</td></tr><tr class="ad"><td></td><td>75</td><td><i>+</i>    if parsed &gt; upload.received_on:</td></tr><tr class="ad"><td></td><td>76</td><td><i>+</i>        return Finding(&quot;VISIT_DATE_FUTURE&quot;, &quot;major&quot;, &quot;Visit date is after the upload date.&quot;)</td></tr><tr class="ad"><td></td><td>77</td><td><i>+</i>    return None</td></tr><tr class="ad"><td></td><td>78</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>79</td><td><i>+</i> </td></tr><tr><td>61</td><td>80</td><td><i> </i>CHECKS = (</td></tr><tr><td>62</td><td>81</td><td><i> </i>    check_subject_id,</td></tr><tr><td>63</td><td>82</td><td><i> </i>    check_eye_label,</td></tr><tr class="ad"><td></td><td>83</td><td><i>+</i>    check_visit_date,</td></tr><tr><td>64</td><td>84</td><td><i> </i>)</td></tr></table></div></details>
+<details class="file" open><summary><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4"/></svg><span class="mono fn">tests/test_validators.py</span><span class="sp"></span><span class="mono plus">+23</span><span class="mono minus">-1</span><span class="sq"><b class=a></b><b class=a></b><b class=a></b><b class=a></b><b class=a></b></span></summary>
+<div class="diff"><table><tr class="hk"><td></td><td></td><td>@@ -1,5 +1,7 @@</td></tr><tr class="ad"><td></td><td>1</td><td><i>+</i>from datetime import date</td></tr><tr class="ad"><td></td><td>2</td><td><i>+</i> </td></tr><tr><td>1</td><td>3</td><td><i> </i>import pytest</td></tr><tr><td>2</td><td>4</td><td><i> </i> </td></tr><tr class="rm"><td>3</td><td></td><td><i>-</i>from intake.validators import check_eye_label, check_subject_id</td></tr><tr class="ad"><td></td><td>5</td><td><i>+</i>from intake.validators import check_eye_label, check_subject_id, check_visit_date</td></tr><tr><td>4</td><td>6</td><td><i> </i> </td></tr><tr><td>5</td><td>7</td><td><i> </i>from tests.factories import make_upload</td></tr><tr class="hk"><td></td><td></td><td>@@ -112,3 +114,23 @@ def test_eye_label_rejects_unknown():</td></tr><tr><td>112</td><td>114</td><td><i> </i>    finding = check_eye_label(make_upload(eye=&quot;X&quot;))</td></tr><tr><td>113</td><td>115</td><td><i> </i>    assert finding.code == &quot;EYE_LABEL_UNKNOWN&quot;</td></tr><tr><td>114</td><td>116</td><td><i> </i> </td></tr><tr class="ad"><td></td><td>117</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>118</td><td><i>+</i>@pytest.mark.parametrize(&quot;visit&quot;, [None, &quot;&quot;])</td></tr><tr class="ad"><td></td><td>119</td><td><i>+</i>def test_visit_date_missing(visit):</td></tr><tr class="ad"><td></td><td>120</td><td><i>+</i>    finding = check_visit_date(make_upload(visit_date=visit))</td></tr><tr class="ad"><td></td><td>121</td><td><i>+</i>    assert finding.code == &quot;VISIT_DATE_MISSING&quot;</td></tr><tr class="ad"><td></td><td>122</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>123</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>124</td><td><i>+</i>def test_visit_date_not_iso():</td></tr><tr class="ad"><td></td><td>125</td><td><i>+</i>    finding = check_visit_date(make_upload(visit_date=&quot;03/11/2026&quot;))</td></tr><tr class="ad"><td></td><td>126</td><td><i>+</i>    assert finding.code == &quot;VISIT_DATE_INVALID&quot;</td></tr><tr class="ad"><td></td><td>127</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>128</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>129</td><td><i>+</i>def test_visit_date_in_future():</td></tr><tr class="ad"><td></td><td>130</td><td><i>+</i>    upload = make_upload(visit_date=&quot;2026-12-20&quot;, received_on=date(2026, 12, 14))</td></tr><tr class="ad"><td></td><td>131</td><td><i>+</i>    assert check_visit_date(upload).code == &quot;VISIT_DATE_FUTURE&quot;</td></tr><tr class="ad"><td></td><td>132</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>133</td><td><i>+</i> </td></tr><tr class="ad"><td></td><td>134</td><td><i>+</i>def test_visit_date_ok():</td></tr><tr class="ad"><td></td><td>135</td><td><i>+</i>    upload = make_upload(visit_date=&quot;2026-12-09&quot;, received_on=date(2026, 12, 14))</td></tr><tr class="ad"><td></td><td>136</td><td><i>+</i>    assert check_visit_date(upload) is None</td></tr></table></div></details>
+<details class="file" open><summary><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 4 4 4-4 4"/></svg><span class="mono fn">validation/trace_matrix.csv</span><span class="sp"></span><span class="mono plus">+1</span><span class="mono minus">-0</span><span class="sq"><b class=a></b><b class=a></b><b class=a></b><b class=a></b><b class=a></b></span></summary>
+<div class="diff"><table><tr class="hk"><td></td><td></td><td>@@ -40,2 +40,3 @@</td></tr><tr><td>40</td><td>40</td><td><i> </i>URS-11,intake/validators.py::check_subject_id,tests/test_validators.py::test_subject_id_format</td></tr><tr><td>41</td><td>41</td><td><i> </i>URS-11,intake/validators.py::check_eye_label,tests/test_validators.py::test_eye_label_rejects_unknown</td></tr><tr class="ad"><td></td><td>42</td><td><i>+</i>URS-12,intake/validators.py::check_visit_date,tests/test_validators.py::test_visit_date_*</td></tr></table></div></details>
+            </div>
+
+            <div class="pane" data-pane="chg:tests">
+              <div class="stats">
+                <div class="stat"><b style="color:var(--ok)">48</b><span>passed</span></div>
+                <div class="stat"><b>0</b><span>failed</span></div>
+                <div class="stat"><b>96.7<small>%</small></b><span>coverage, +0.3</span></div>
+                <div class="stat"><b>6.82<small>s</small></b><span>run time</span></div>
+              </div>
+              <div class="term">
+                <div class="term-h">
+                  <span class="tag acc"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Sandbox</span>
+                  <span>no network · workspace only · 2 CPU, 4 GB</span>
+                  <span class="sp"></span><span>run 3 of 3 · 14 Dec, 09:15</span>
+                </div>
+<pre><span class="m">$</span> <span class="w">python -m pytest -q --cov=intake --cov-report=term-missing</span>
+<span class="m">platform linux, python 3.12.7, pytest 8.3.4, pluggy 1.5.0</span>
+<span class="m">rootdir: /workspace/halden-intake, configfile: pyproject.toml</span>
+<span class="m">plugins: cov-6.0.0</span>
+collected 48 items
+
+tests/test_checksum.py <span class="g">........</span>                         <span class="g">[ 16%]</span>
+tests/test_manifest.py <span class="g">..........</span>                       <span class="g">[ 37%]</span>
+tests/test_models.py <span class="g">.......</span>                            <span class="g">[ 52%]</span>
+tests/test_queue.py <span class="g">......</span>                              <span class="g">[ 64%]</span>
+tests/test_validators.py <span class="g">.................</span>              <span class="g">[100%]</span>
+
+<span class="m">---------- coverage: platform linux, python 3.12.7 -----------</span>
+Name                      Stmts   Miss  Cover   Missing
+-------------------------------------------------------
+intake/checksum.py           41      2    95%   88-89
+intake/manifest.py           77      4    95%   131, 150-152
+intake/models.py             36      0   100%
+intake/queue.py              58      3    95%   64, 97-98
+<span class="w">intake/validators.py         62      0   100%</span>
+-------------------------------------------------------
+TOTAL                       274      9    97%
+
+<span class="g">48 passed</span> in <span class="a">6.82s</span></pre>
+              </div>
+              <table class="t cov">
+                <thead><tr><th>New test</th><th>Covers</th><th>Result</th></tr></thead>
+                <tbody>
+                  <tr><td>test_visit_date_missing[None]</td><td>VISIT_DATE_MISSING</td><td><span class="tag ok">pass</span></td></tr>
+                  <tr><td>test_visit_date_missing[]</td><td>VISIT_DATE_MISSING</td><td><span class="tag ok">pass</span></td></tr>
+                  <tr><td>test_visit_date_not_iso</td><td>VISIT_DATE_INVALID</td><td><span class="tag ok">pass</span></td></tr>
+                  <tr><td>test_visit_date_in_future</td><td>VISIT_DATE_FUTURE</td><td><span class="tag ok">pass</span></td></tr>
+                  <tr><td>test_visit_date_ok</td><td>no finding</td><td><span class="tag ok">pass</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pane" data-pane="chg:activity" id="activity">
+              <ul class="tl">
+                <li><span class="av">AB</span><span><b>Ada Brennan</b> approved as developer lead<small>"Reads cleanly. Severity matches the intake SOP."</small></span><time>14 Dec 11:42</time></li>
+                <li><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.5"/><path d="M1 8h4.5M10.5 8H15"/></svg></span><span>Review requested from Ada Brennan, Rhea Arden<small>Two approvals required by SOP-IT-004</small></span><time>14 Dec 09:16</time></li>
+                <li><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.5"/><path d="M1 8h4.5M10.5 8H15"/></svg></span><span><span class="sha">7be01d4</span> Trace check_visit_date to URS-12 <span class="ver">v1.14.0-rc.3</span><small>Kestrel agent · validation/trace_matrix.csv</small></span><time>14 Dec 09:16</time></li>
+                <li><span class="ic ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 8.4 2.6 2.6L12 5.4"/></svg></span><span>Sandbox run 3: 48 passed<small>Run 2 failed: test_visit_date_not_iso, fixed in d41c0e8</small></span><time>14 Dec 09:15</time></li>
+                <li><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.5"/><path d="M1 8h4.5M10.5 8H15"/></svg></span><span><span class="sha">d41c0e8</span> Catch ValueError on malformed dates <span class="ver">v1.14.0-rc.2</span><small>Kestrel agent · intake/validators.py</small></span><time>14 Dec 09:14</time></li>
+                <li><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.5"/><path d="M1 8h4.5M10.5 8H15"/></svg></span><span><span class="sha">a3f9c21</span> Add check_visit_date with tests <span class="ver">v1.14.0-rc.1</span><small>Kestrel agent · 2 files</small></span><time>14 Dec 09:13</time></li>
+                <li><span class="av bot">K</span><span>Plan written, branch created from <span class="sha">e02b7f6</span><small>main at intake v1.13.2</small></span><time>14 Dec 09:11</time></li>
+                <li><span class="av">ML</span><span><b>Mira Lindqvist</b> asked for the change<small>Linked to CAPA-0142, uploads without visit date</small></span><time>14 Dec 09:10</time></li>
+                <li><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.5 2 4v4c0 3.5 2.6 5.6 6 6.5 3.4-.9 6-3 6-6.5V4z"/></svg></span><span>CAPA-0142 opened<small>11 uploads reached grading with no visit date</small></span><time>02 Dec 15:27</time></li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <aside class="panel rail">
+          <div class="panel-h">Review<span class="sp"></span><span class="mono mute" style="font-size:12px">1 of 2</span></div>
+          <div class="sec">
+            <div class="lbl">Risk</div>
+            <div class="risk"><span class="tag ok">Low</span><span class="meter"><i class="on"></i><i></i><i></i><i></i></span></div>
+            <p class="small">Adds one check. No schema, data or UI change. Held uploads can be released by a coordinator.</p>
+          </div>
+          <div class="sec">
+            <div class="lbl">Validation impact</div>
+            <div class="reqs">
+              <div class="req"><b>URS-12</b><span>Upload carries a valid visit date</span></div>
+              <div class="req"><b>FS-4.3</b><span>Intake checks, finding codes</span></div>
+              <div class="req"><b>OQ-07</b><span>Regression only, no new protocol</span></div>
+            </div>
+          </div>
+          <div class="sec">
+            <div class="lbl">Approvers</div>
+            <div class="appr">
+              <div><span class="av">AB</span><span>Ada Brennan<small>Developer lead</small></span><span class="tag ok">Approved</span></div>
+              <div><span class="av">RA</span><span>Rhea Arden (you)<small>Quality assurance</small></span><span class="tag warn">Pending</span></div>
+            </div>
+            <div class="prog"><i class="on"></i><i></i></div>
+          </div>
+          <div class="sec gate">
+            <div class="two">
+              <button class="btn">Request changes</button>
+              <button class="btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 8.4 2.6 2.6L12 5.4"/></svg>Approve</button>
+            </div>
+            <button class="btn pri" disabled title="Needs 2 approvals">Approve and merge</button>
+            <p>Needs 1 more approval. Signed with e-signature.</p>
+          </div>
+          <div class="sec">
+            <div class="lbl">Agent run</div>
+            <dl class="kv">
+              <dt>Built on</dt><dd>Agent SDK</dd>
+              <dt>Steps</dt><dd>23</dd>
+              <dt>Tool calls</dt><dd>41</dd>
+              <dt>Sandbox runs</dt><dd>3</dd>
+              <dt>Tokens</dt><dd>186,420</dd>
+              <dt>Cost</dt><dd>$1.94</dd>
+              <dt>Wall time</dt><dd>4m 12s</dd>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

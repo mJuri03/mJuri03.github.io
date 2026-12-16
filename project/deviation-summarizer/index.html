@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deviation Summarizer · Juri Moon</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+/* page-only CSS here */
+.wrap{max-width:1100px;margin:0 auto;width:100%}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.steps{display:grid;gap:10px;list-style:none}
+.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px}
+.steps li span{font-size:12px;font-weight:600;color:var(--mute);padding-top:2px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+figure img{border-radius:var(--r2);border:1px solid var(--line);background:var(--bg2)}
+figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+.media{display:grid;gap:16px}
+.media.two{grid-template-columns:1fr 1fr}
+@media (max-width:860px){.cols,.media.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="main">
+  <header class="top">
+    <a class="brand" href="../index.html" style="margin:0;padding:0"><i>J</i></a>
+    <div class="crumb"><a href="../index.html">Projects</a> / Earlier work / <b>Deviation Summarizer</b></div>
+    <div class="sp"></div>
+    <a class="btn ghost" href="../../index.html">Juri Moon</a>
+  </header>
+  <main class="page wrap">
+    <div class="tour"><b>LLM</b>Reads scanned deviation PDFs, writes a summary of each and sorts them by type, fully offline.</div>
+    <div class="page-head">
+      <div><h1>Deviation Summarizer</h1><p class="ink2">FDA inspection readiness for a legacy API project.</p></div>
+      <div class="sp"></div>
+      <span class="tag acc">Python</span> <span class="tag">BART</span> <span class="tag ok">Offline</span>
+    </div>
+    <div class="cols">
+      <div class="grid">
+        <section class="panel"><div class="panel-h">Demo</div><div class="panel-b"><video controls preload="none" poster="../../assets/deviation-demo-poster.jpg" width="1400" height="800" style="width:100%;height:auto;border-radius:var(--r2)"><source src="../../assets/deviation-demo.mp4" type="video/mp4"></video></div></section>
+        <figure><img src="../../assets/deviation-architecture.webp" width="1400" height="654" alt="Architecture: extractor, BART summarizer, zero-shot classifier, summary database" loading="lazy"><figcaption>Input, processing, output.</figcaption></figure>
+        <figure><img src="../../assets/deviation-classifier.webp" width="1400" height="670" alt="Ten candidate labels and resulting category charts" loading="lazy"><figcaption>Zero-shot classes and what they found.</figcaption></figure>
+      </div>
+      <div class="grid">
+        <section class="panel"><div class="panel-h">Summary</div><div class="panel-b"><ul class="steps">
+          <li><span>Problem</span>FDA pre-approval request: 50+ deviations, 8-year project, short deadline.</li>
+          <li><span>Build</span>OCR clean-up, BART-Large-CNN summaries, BART-Large-MNLI zero-shot classes.</li>
+          <li><span>Result</span>FDA-format summary table with full traceability.</li>
+        </ul></div></section>
+        <section class="panel"><div class="panel-h">Numbers</div><div class="panel-b"><div class="stats">
+          <div class="stat"><b>2-3 days</b><span>manual summary</span></div>
+          <div class="stat"><b>20 min</b><span>automated + 1 day review</span></div>
+        </div></div></section>
+        <section class="panel"><div class="panel-h">Validation plan</div><table class="t"><tr><th>Metric</th><th>Pass</th></tr><tr><td>ROUGE-1 / L</td><td>≥ 0.35</td></tr><tr><td>BERTScore</td><td>≥ 0.85</td></tr></table></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

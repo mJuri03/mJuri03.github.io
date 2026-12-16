@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Vagus Nerve Segmentation · Juri Moon</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+/* page-only CSS here */
+.wrap{max-width:1100px;margin:0 auto;width:100%}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.steps{display:grid;gap:10px;list-style:none}
+.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px}
+.steps li span{font-size:12px;font-weight:600;color:var(--mute);padding-top:2px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+figure img{border-radius:var(--r2);border:1px solid var(--line);background:var(--bg2)}
+figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+.media{display:grid;gap:16px}
+.media.two{grid-template-columns:1fr 1fr}
+@media (max-width:860px){.cols,.media.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="main">
+  <header class="top">
+    <a class="brand" href="../index.html" style="margin:0;padding:0"><i>J</i></a>
+    <div class="crumb"><a href="../index.html">Projects</a> / Earlier work / <b>3D Vagus Nerve Segmentation</b></div>
+    <div class="sp"></div>
+    <a class="btn ghost" href="../../index.html">Juri Moon</a>
+  </header>
+  <main class="page wrap">
+    <div class="tour"><b>Research</b>A fine-tuned SAM model traces nerve fascicles in 3D-MUSE images, so annotation takes 2 days instead of 5.</div>
+    <div class="page-head">
+      <div><h1>3D Vagus Nerve Segmentation</h1><p class="ink2">Published at IEEE ISBI 2025.</p></div>
+      <div class="sp"></div>
+      <span class="tag acc">Deep learning</span> <span class="tag">SAM</span> <span class="tag ok">Published</span>
+    </div>
+    <div class="cols">
+      <div class="grid">
+        <div class="media two">
+        <figure><img src="../../assets/nerve-raw.webp" width="536" height="339" alt="Raw 3D-MUSE nerve cross-section" loading="lazy"><figcaption>Input</figcaption></figure>
+        <figure><img src="../../assets/nerve-seg.webp" width="518" height="422" alt="Segmented nerve fascicles in color" loading="lazy"><figcaption>Segmented</figcaption></figure>
+        </div>
+        <section class="panel"><div class="panel-h">Results by sample</div><table class="t"><tr><th>Sample</th><th>Images</th><th>Train / Test</th><th>Dice</th></tr><tr><td>1</td><td>1000</td><td>40 / 10</td><td>0.93 ± 0.05</td></tr><tr><td>2</td><td>1000</td><td>80 / 20</td><td>0.87 ± 0.10</td></tr><tr><td>3</td><td>435</td><td>30 / 5</td><td>0.87 ± 0.08</td></tr><tr><td>4</td><td>352</td><td>20 / 5</td><td>0.85 ± 0.10</td></tr></table></section>
+      </div>
+      <div class="grid">
+        <section class="panel"><div class="panel-h">Summary</div><div class="panel-b"><ul class="steps">
+          <li><span>Data</span>3D-MUSE images of human vagus nerve.</li>
+          <li><span>Model</span>SAM, fine-tuned few-shot, adaptive retraining.</li>
+          <li><span>Paper</span>IEEE ISBI 2025.</li>
+        </ul></div></section>
+        <section class="panel"><div class="panel-h">Numbers</div><div class="panel-b"><div class="stats">
+          <div class="stat"><b>5 → 2</b><span>days to annotate</span></div>
+          <div class="stat"><b>0.93</b><span>best Dice</span></div>
+        </div></div></section>
+        <section class="panel"><div class="panel-b"><a class="mono" style="text-decoration:underline" href="https://doi.org/10.1109/ISBI60581.2025.10981136">DOI 10.1109/ISBI60581.2025.10981136</a></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

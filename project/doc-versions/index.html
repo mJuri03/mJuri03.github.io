@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOP-IMG-014 versions · Kestrel demo</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+.dv{display:grid;grid-template-columns:228px minmax(0,1fr) 324px;gap:16px;align-items:start}
+.doc-id{font:500 12px var(--mono);color:var(--mute);display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mute);margin-top:6px}
+.meta b{color:var(--ink2);font-weight:500}
+.cmp{display:flex;align-items:center;gap:6px}
+.pick{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r);background:var(--panel);font:500 12.5px var(--mono)}
+.pick em{font-style:normal;color:var(--mute)}
+.ab{width:16px;height:16px;border-radius:4px;display:inline-grid;place-items:center;font:600 10px var(--mono);flex:none}
+.ab.a{background:var(--bad-soft);color:var(--bad)}.ab.b{background:var(--ok-soft);color:var(--ok)}
+/* version rail */
+.rail .panel-h{font-size:13px}
+.vl{list-style:none;padding:6px}
+.vl li{position:relative;display:grid;grid-template-columns:14px 1fr;gap:10px;padding:9px 8px;border-radius:8px}
+.vl li:hover{background:var(--raise)}
+.vl li.on{background:var(--raise);box-shadow:inset 0 0 0 1px var(--line2)}
+.vl li::before{content:"";position:absolute;left:14px;top:24px;bottom:-12px;width:1px;background:var(--line)}
+.vl li:last-child::before{display:none}
+.vl .nd{width:9px;height:9px;border-radius:50%;border:2px solid var(--line2);background:var(--panel);margin:5px 0 0 2px;position:relative;z-index:1}
+.vl .nd.cur{border-color:var(--ok);background:var(--ok)}.vl .nd.new{border-color:var(--info);background:var(--info)}.vl .nd.dr{border-color:var(--warn);border-style:dashed}
+.vl .v{display:flex;align-items:center;gap:6px;font:600 13px var(--mono)}
+.vl .v .ab{margin-left:auto}
+.vl .s{font-size:12px;color:var(--mute);line-height:1.45}
+.vl .s .mono{color:var(--ink2)}
+.vl .tg{margin-top:5px}
+.vl .tg .tag{height:19px;font-size:10.5px;padding:0 6px}
+.rail .panel-f{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+/* diff */
+.dh{padding:0 8px 0 4px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dh [data-tabs]{border-bottom:0}
+.dh .sp{flex:1}
+.n-add{color:var(--ok);font:600 12px var(--mono)}.n-del{color:var(--bad);font:600 12px var(--mono)}
+.btn.sm{height:26px;padding:0 9px;font-size:12px}
+.btn[aria-pressed=true]{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+.sumry{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.sumry .stat{padding:12px 16px;border-right:1px solid var(--line)}
+.sumry .stat:last-child{border-right:0}
+.sumry .stat b{font-size:18px}
+.filebar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--ink2)}
+.filebar .sp{flex:1}
+.diff{font-size:13px}
+.hunk{padding:6px 12px;background:var(--info-soft);color:var(--ink2);font-size:12px;font-weight:500;border-bottom:1px solid var(--line)}
+.hunk .mono{color:var(--info);margin-right:6px}
+.fold{padding:5px 12px;font:11.5px var(--mono);color:var(--mute);background:var(--bg2);border-bottom:1px solid var(--line);text-align:center}
+.ln{display:grid;grid-template-columns:38px 38px 18px minmax(0,1fr);border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.ln i{font:11.5px/1.7 var(--mono);font-style:normal;color:var(--mute);text-align:right;padding:4px 8px 0 0;user-select:none}
+.ln s{text-decoration:none;font:600 12px/1.7 var(--mono);padding-top:4px;color:var(--mute)}
+.ln p{padding:4px 14px 5px 2px;line-height:1.6;overflow-wrap:anywhere}
+.ln.a{background:var(--ok-soft)}.ln.a s{color:var(--ok)}.ln.a i{background:color-mix(in srgb,var(--ok) 9%,transparent)}
+.ln.d{background:var(--bad-soft)}.ln.d s{color:var(--bad)}.ln.d i{background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.ln.d p{color:var(--ink2)}
+.ln.d:not(:has(del)) p{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--bad) 70%,transparent)}
+.ln del{background:color-mix(in srgb,var(--bad) 28%,transparent);color:var(--ink);text-decoration:line-through;text-decoration-color:var(--bad);border-radius:3px;padding:0 2px}
+.ln ins{background:color-mix(in srgb,var(--ok) 30%,transparent);color:var(--ink);text-decoration:none;border-radius:3px;padding:0 2px}
+.ln.x{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--line) 60%,transparent) 6px 7px)}
+.sbs .pr{display:grid;grid-template-columns:1fr 1fr}
+.sbs .pr>.ln{grid-template-columns:34px 16px minmax(0,1fr)}
+.sbs .pr>.ln:first-child{border-right:1px solid var(--line)}
+.sbs .pr>.ln i:empty{display:none}
+.diff.only .ln.c,.diff.only .pr:has(.ln.c){display:none}
+.dfoot{display:flex;gap:16px;flex-wrap:wrap;padding:10px 14px;font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+.dfoot span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* record */
+.rec{display:flex;flex-direction:column;gap:16px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:8px 12px;font-size:12.5px}
+.kv dt{color:var(--mute)}
+.kv dd{color:var(--ink)}
+.why{font-size:13px;color:var(--ink2);line-height:1.6;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.why b{color:var(--ink);font-weight:500}
+.trn{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.trn .row{font-size:12.5px}
+.trn .row .sp{flex:1}
+.ini{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 10px var(--mono);background:var(--raise);border:1px solid var(--line2);color:var(--ink2);flex:none}
+.sig{list-style:none;position:relative}
+.sig li{position:relative;padding:0 0 16px 30px}
+.sig li:last-child{padding-bottom:0}
+.sig li::before{content:"";position:absolute;left:10px;top:22px;bottom:2px;width:1px;background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.sig li:last-child::before{display:none}
+.sig .ck{position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center}
+.sig .ck svg{width:11px;height:11px}
+.sig .who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sig .who b{font-weight:600;font-size:13px}
+.sig .role{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.sig .mean{font-size:12.5px;color:var(--ink2);margin:3px 0 6px;padding:6px 9px;border-left:2px solid var(--line2);background:var(--bg2);border-radius:0 6px 6px 0}
+.sig .ts{font:11.5px/1.6 var(--mono);color:var(--mute)}
+.sig .ts span{color:var(--ink2)}
+.hash{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:11.5px/1.6 var(--mono);color:var(--mute);overflow-wrap:anywhere}
+@media (max-width:1240px){.dv{grid-template-columns:220px minmax(0,1fr)}.rec{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}}
+@media (max-width:860px){
+  .dv,.rec{grid-template-columns:1fr}
+  .sumry{grid-template-columns:1fr 1fr}.sumry .stat:nth-child(2){border-right:0}.sumry .stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .sbs .pr{grid-template-columns:1fr}.sbs .pr>.ln:first-child{border-right:0}.sbs .ln.x{display:none}
+  .ln{grid-template-columns:30px 30px 16px minmax(0,1fr)}
+  .cmp{flex-wrap:wrap}
+  .rail{order:2}.rec{order:3}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="../index.html"><i>K</i>Kestrel</a>
+    <div class="grp">Documents</div>
+    <a href="../doc-versions/index.html" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>Doc versions</a>
+    <a href="../regulation-advisor/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 2 4v4c0 3.5 2.6 5.6 6 6.5 3.4-.9 6-3 6-6.5V4z"/></svg>Regulation advisor</a>
+    <div class="grp">Agents</div>
+    <a href="../capa-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>Issue investigator</a>
+    <a href="../client-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5 6 8l3 3 5-7.5"/></svg>Client finder</a>
+    <a href="../code-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5.5 4-4 4 4 4M10.5 4l4 4-4 4"/></svg>Code agent</a>
+    <div class="grp">Imaging</div>
+    <a href="../anomaly-detector/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 13.5 4.7v6.6L8 14.5 2.5 11.3V4.7z"/></svg>Cell anomalies</a>
+    <a href="../segmentation/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M4 11c2-5 5-6 8-6"/></svg>Segmentation</a>
+    <div class="foot">Demo · fake data<br><a href="../../index.html">Juri Moon</a></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Halden Eye Imaging Lab / Documents / <b>SOP-IMG-014</b></div>
+      <div class="sp"></div>
+      <div class="search">Search<span class="kbd">⌘K</span></div>
+      <div class="avatar">RA</div>
+    </header>
+    <main class="page">
+      <div class="tour"><b>Demo</b>Pick two versions of a procedure and see every sentence that changed, why it changed, and who signed off on it.</div>
+
+      <div class="page-head">
+        <div>
+          <div class="doc-id">SOP-IMG-014 <span class="tag ok"><span class="dot"></span>Effective v3.1</span> <span class="tag info">v3.2 approved</span></div>
+          <h1>Image Intake and De-identification</h1>
+          <div class="meta"><span>Owner <b>Imaging Operations</b></span><span>Area <b>Intake, all studies</b></span><span>Review cycle <b>24 months</b></span><span>Next review <b>Nov 2028</b></span></div>
+        </div>
+        <div class="sp"></div>
+        <div class="cmp">
+          <span class="pick"><span class="ab a">A</span>v3.1 <em>Mar 2026</em></span>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--mute)"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+          <span class="pick"><span class="ab b">B</span>v3.2 <em>Nov 2026</em></span>
+          <button class="btn">Export redline PDF</button>
+        </div>
+      </div>
+
+      <div class="dv">
+        <section class="panel rail" aria-label="Version history">
+          <div class="panel-h">History <span class="sp"></span><span class="mute mono" style="font-size:12px">8 versions</span></div>
+          <ol class="vl">
+            <li><span class="nd dr"></span><div><div class="v">v3.3</div><div class="s">Priya Raman · 11 Dec 2026<br><span class="mono">CR-0247</span> scan profile update</div><div class="tg"><span class="tag warn">Draft</span></div></div></li>
+            <li class="on"><span class="nd new"></span><div><div class="v">v3.2<span class="ab b">B</span></div><div class="s">Priya Raman · 26 Nov 2026<br><span class="mono">CR-0231</span> burned-in text check</div><div class="tg"><span class="tag info">Approved</span> <span class="tag">Live 05 Jan</span></div></div></li>
+            <li class="on"><span class="nd cur"></span><div><div class="v">v3.1<span class="ab a">A</span></div><div class="s">Marcus Lindqvist · 02 Mar 2026<br><span class="mono">CR-0198</span> courier media</div><div class="tg"><span class="tag ok">Effective</span></div></div></li>
+            <li><span class="nd"></span><div><div class="v">v3.0</div><div class="s">Marcus Lindqvist · 15 Sep 2025<br><span class="mono">CR-0164</span> upload portal move</div><div class="tg"><span class="tag">Superseded</span></div></div></li>
+            <li><span class="nd"></span><div><div class="v">v2.1</div><div class="s">Hana Sato · 20 Jan 2025<br><span class="mono">CR-0122</span> Appendix B fields</div><div class="tg"><span class="tag">Superseded</span></div></div></li>
+            <li><span class="nd"></span><div><div class="v">v2.0</div><div class="s">Hana Sato · 03 Jun 2024<br><span class="mono">CR-0087</span> OCT added to scope</div><div class="tg"><span class="tag">Superseded</span></div></div></li>
+            <li><span class="nd"></span><div><div class="v">v1.1</div><div class="s">Daniel Okonkwo · 12 Oct 2023<br><span class="mono">CR-0041</span> typo, roles</div><div class="tg"><span class="tag">Retired</span></div></div></li>
+            <li><span class="nd"></span><div><div class="v">v1.0</div><div class="s">Daniel Okonkwo · 18 Apr 2023<br>First issue</div><div class="tg"><span class="tag">Retired</span></div></div></li>
+          </ol>
+          <div class="panel-f">Every version is kept read-only. Nothing is overwritten.</div>
+        </section>
+
+        <section class="panel" aria-label="Changes">
+          <div class="dh">
+            <div data-tabs="view"><button data-tab="inline">Inline</button><button data-tab="side">Side by side</button></div>
+            <span class="sp"></span>
+            <span class="n-add">+10</span><span class="n-del">-6</span>
+            <button class="btn sm" data-toggle="#diffs" data-class="only" aria-pressed="false">Changes only</button>
+          </div>
+          <div class="sumry">
+            <div class="stat"><b>5</b><span>sections</span></div>
+            <div class="stat"><b>4</b><span>added</span></div>
+            <div class="stat"><b>2</b><span>removed</span></div>
+            <div class="stat"><b>4</b><span>reworded</span></div>
+          </div>
+          <div class="filebar"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>SOP-IMG-014 · §4 Procedure, §6 References<span class="sp"></span><span class="mute">111 lines</span></div>
+          <div id="diffs">
+<div data-pane="view:inline" class="diff"><div class="hunk"><span class="mono">@@ -38 +38 @@</span> 4.1 Receipt of image transfers</div>
+<div class="ln c"><i>38</i><i>38</i><s> </s><p>4.1 Receipt of image transfers</p></div>
+<div class="ln c"><i>39</i><i>39</i><s> </s><p>4.1.1 Image transfers arrive from investigator sites through the secure upload portal only. Media sent by courier (USB, DVD) is logged and uploaded by the Intake Coordinator on the day it arrives.</p></div>
+<div class="ln d"><i>40</i><i></i><s>-</s><p>4.1.2 The Intake Coordinator confirms the transfer manifest matches the files received within <del>5</del> business days of receipt.</p></div>
+<div class="ln a"><i></i><i>40</i><s>+</s><p>4.1.2 The Intake Coordinator confirms the transfer manifest matches the files received within <ins>2</ins> business days of receipt.</p></div>
+<div class="ln c"><i>41</i><i>41</i><s> </s><p>4.1.3 A transfer with a missing or unreadable manifest is held, and the site coordinator is contacted the same day.</p></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -47 +47 @@</span> 4.2 Check for patient identifiers</div>
+<div class="ln c"><i>47</i><i>47</i><s> </s><p>4.2 Check for patient identifiers</p></div>
+<div class="ln d"><i>48</i><i></i><s>-</s><p>4.2.1 Before any image is released to graders, the Intake Coordinator checks the DICOM header <del>fields listed in Appendix B</del> for direct identifiers.</p></div>
+<div class="ln a"><i></i><i>48</i><s>+</s><p>4.2.1 Before any image is released to graders, the Intake Coordinator checks the DICOM header <ins>and the image pixels</ins> for direct identifiers.</p></div>
+<div class="ln a"><i></i><i>49</i><s>+</s><p>4.2.2 Every OCT, fundus photo and specular microscopy image is run through the burned-in text scan (profile HEIL-OCR-3). Any name, date of birth, medical record number or initials found in the pixels is flagged.</p></div>
+<div class="ln a"><i></i><i>50</i><s>+</s><p>4.2.3 A flagged image is not released until a second trained person confirms the finding and records it on FRM-IMG-014-02.</p></div>
+<div class="ln d"><i>49</i><i></i><s>-</s><p>4.2.<del>2</del> Header fields to check are listed in Appendix B. <del>Other fields are reviewed case by case.</del></p></div>
+<div class="ln a"><i></i><i>51</i><s>+</s><p>4.2.<ins>4</ins> Header fields to check are listed in Appendix B. <ins>Fields not in Appendix B are removed, not reviewed.</ins></p></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -61 +63 @@</span> 4.3 De-identification</div>
+<div class="ln c"><i>61</i><i>63</i><s> </s><p>4.3.1 Identifiers are replaced with the subject ID assigned by the sponsor&#x27;s randomization system.</p></div>
+<div class="ln d"><i>62</i><i></i><s>-</s><p>4.3.2 The re-identification key is kept in the shared drive folder Intake/Keys, protected by a password known to the Intake team.</p></div>
+<div class="ln a"><i></i><i>64</i><s>+</s><p>4.3.2 The re-identification key is held in the restricted key vault. Access needs Lab Director approval and the access list is reviewed every quarter.</p></div>
+<div class="ln c"><i>63</i><i>65</i><s> </s><p>4.3.3 Original, identified files are deleted from the intake area within 24 hours of de-identification.</p></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -72 +74 @@</span> 4.4 Logging</div>
+<div class="ln d"><i>72</i><i></i><s>-</s><p>4.4.1 Each transfer is recorded in the <del>Intake Log spreadsheet (FRM-IMG-014-01)</del> with site number, subject ID, visit, modality, file count and check result.</p></div>
+<div class="ln a"><i></i><i>74</i><s>+</s><p>4.4.1 Each transfer is recorded in the <ins>Kestrel intake log</ins> with site number, subject ID, visit, modality, file count and check result.</p></div>
+<div class="ln c"><i>73</i><i>75</i><s> </s><p>4.4.2 Entries are reviewed weekly by the Imaging Data Manager.</p></div>
+<div class="ln a"><i></i><i>76</i><s>+</s><p>4.4.3 Entries are locked after review. A correction is made as a new entry that points to the original and states the reason.</p></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -104 +107 @@</span> 6 Related documents</div>
+<div class="ln c"><i>104</i><i>107</i><s> </s><p>WI-IMG-007 Uploading images to the grading queue</p></div>
+<div class="ln d"><i>105</i><i></i><s>-</s><p>FRM-IMG-014-01 Intake Log (spreadsheet)</p></div>
+<div class="ln a"><i></i><i>108</i><s>+</s><p>FRM-IMG-014-02 Second-person identifier check</p></div>
+<div class="ln a"><i></i><i>109</i><s>+</s><p>WI-IMG-022 Running the burned-in text scan</p></div></div>
+<div data-pane="view:side" class="diff sbs"><div class="hunk"><span class="mono">@@ -38 +38 @@</span> 4.1 Receipt of image transfers</div>
+<div class="pr"><div class="ln c"><i>38</i><i></i><s></s><p>4.1 Receipt of image transfers</p></div><div class="ln c"><i></i><i>38</i><s></s><p>4.1 Receipt of image transfers</p></div></div>
+<div class="pr"><div class="ln c"><i>39</i><i></i><s></s><p>4.1.1 Image transfers arrive from investigator sites through the secure upload portal only. Media sent by courier (USB, DVD) is logged and uploaded by the Intake Coordinator on the day it arrives.</p></div><div class="ln c"><i></i><i>39</i><s></s><p>4.1.1 Image transfers arrive from investigator sites through the secure upload portal only. Media sent by courier (USB, DVD) is logged and uploaded by the Intake Coordinator on the day it arrives.</p></div></div>
+<div class="pr"><div class="ln d"><i>40</i><i></i><s>-</s><p>4.1.2 The Intake Coordinator confirms the transfer manifest matches the files received within <del>5</del> business days of receipt.</p></div><div class="ln a"><i></i><i>40</i><s>+</s><p>4.1.2 The Intake Coordinator confirms the transfer manifest matches the files received within <ins>2</ins> business days of receipt.</p></div></div>
+<div class="pr"><div class="ln c"><i>41</i><i></i><s></s><p>4.1.3 A transfer with a missing or unreadable manifest is held, and the site coordinator is contacted the same day.</p></div><div class="ln c"><i></i><i>41</i><s></s><p>4.1.3 A transfer with a missing or unreadable manifest is held, and the site coordinator is contacted the same day.</p></div></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -47 +47 @@</span> 4.2 Check for patient identifiers</div>
+<div class="pr"><div class="ln c"><i>47</i><i></i><s></s><p>4.2 Check for patient identifiers</p></div><div class="ln c"><i></i><i>47</i><s></s><p>4.2 Check for patient identifiers</p></div></div>
+<div class="pr"><div class="ln d"><i>48</i><i></i><s>-</s><p>4.2.1 Before any image is released to graders, the Intake Coordinator checks the DICOM header <del>fields listed in Appendix B</del> for direct identifiers.</p></div><div class="ln a"><i></i><i>48</i><s>+</s><p>4.2.1 Before any image is released to graders, the Intake Coordinator checks the DICOM header <ins>and the image pixels</ins> for direct identifiers.</p></div></div>
+<div class="pr"><div class="ln x"></div><div class="ln a"><i></i><i>49</i><s>+</s><p>4.2.2 Every OCT, fundus photo and specular microscopy image is run through the burned-in text scan (profile HEIL-OCR-3). Any name, date of birth, medical record number or initials found in the pixels is flagged.</p></div></div>
+<div class="pr"><div class="ln x"></div><div class="ln a"><i></i><i>50</i><s>+</s><p>4.2.3 A flagged image is not released until a second trained person confirms the finding and records it on FRM-IMG-014-02.</p></div></div>
+<div class="pr"><div class="ln d"><i>49</i><i></i><s>-</s><p>4.2.<del>2</del> Header fields to check are listed in Appendix B. <del>Other fields are reviewed case by case.</del></p></div><div class="ln a"><i></i><i>51</i><s>+</s><p>4.2.<ins>4</ins> Header fields to check are listed in Appendix B. <ins>Fields not in Appendix B are removed, not reviewed.</ins></p></div></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -61 +63 @@</span> 4.3 De-identification</div>
+<div class="pr"><div class="ln c"><i>61</i><i></i><s></s><p>4.3.1 Identifiers are replaced with the subject ID assigned by the sponsor&#x27;s randomization system.</p></div><div class="ln c"><i></i><i>63</i><s></s><p>4.3.1 Identifiers are replaced with the subject ID assigned by the sponsor&#x27;s randomization system.</p></div></div>
+<div class="pr"><div class="ln d"><i>62</i><i></i><s>-</s><p>4.3.2 The re-identification key is kept in the shared drive folder Intake/Keys, protected by a password known to the Intake team.</p></div><div class="ln x"></div></div>
+<div class="pr"><div class="ln x"></div><div class="ln a"><i></i><i>64</i><s>+</s><p>4.3.2 The re-identification key is held in the restricted key vault. Access needs Lab Director approval and the access list is reviewed every quarter.</p></div></div>
+<div class="pr"><div class="ln c"><i>63</i><i></i><s></s><p>4.3.3 Original, identified files are deleted from the intake area within 24 hours of de-identification.</p></div><div class="ln c"><i></i><i>65</i><s></s><p>4.3.3 Original, identified files are deleted from the intake area within 24 hours of de-identification.</p></div></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -72 +74 @@</span> 4.4 Logging</div>
+<div class="pr"><div class="ln d"><i>72</i><i></i><s>-</s><p>4.4.1 Each transfer is recorded in the <del>Intake Log spreadsheet (FRM-IMG-014-01)</del> with site number, subject ID, visit, modality, file count and check result.</p></div><div class="ln a"><i></i><i>74</i><s>+</s><p>4.4.1 Each transfer is recorded in the <ins>Kestrel intake log</ins> with site number, subject ID, visit, modality, file count and check result.</p></div></div>
+<div class="pr"><div class="ln c"><i>73</i><i></i><s></s><p>4.4.2 Entries are reviewed weekly by the Imaging Data Manager.</p></div><div class="ln c"><i></i><i>75</i><s></s><p>4.4.2 Entries are reviewed weekly by the Imaging Data Manager.</p></div></div>
+<div class="pr"><div class="ln x"></div><div class="ln a"><i></i><i>76</i><s>+</s><p>4.4.3 Entries are locked after review. A correction is made as a new entry that points to the original and states the reason.</p></div></div>
+<div class="fold">Unchanged lines hidden</div>
+<div class="hunk"><span class="mono">@@ -104 +107 @@</span> 6 Related documents</div>
+<div class="pr"><div class="ln c"><i>104</i><i></i><s></s><p>WI-IMG-007 Uploading images to the grading queue</p></div><div class="ln c"><i></i><i>107</i><s></s><p>WI-IMG-007 Uploading images to the grading queue</p></div></div>
+<div class="pr"><div class="ln d"><i>105</i><i></i><s>-</s><p>FRM-IMG-014-01 Intake Log (spreadsheet)</p></div><div class="ln x"></div></div>
+<div class="pr"><div class="ln x"></div><div class="ln a"><i></i><i>108</i><s>+</s><p>FRM-IMG-014-02 Second-person identifier check</p></div></div>
+<div class="pr"><div class="ln x"></div><div class="ln a"><i></i><i>109</i><s>+</s><p>WI-IMG-022 Running the burned-in text scan</p></div></div></div>
+          </div>
+          <div class="dfoot"><span><i class="sw" style="background:var(--ok)"></i>Added in v3.2</span><span><i class="sw" style="background:var(--bad)"></i>Removed from v3.1</span><span class="mono">Sections 1-3, 5, App. A-B unchanged</span></div>
+        </section>
+
+        <aside class="rec">
+          <section class="panel">
+            <div class="panel-h">Change record <span class="sp"></span><span class="tag warn">Major</span></div>
+            <div class="panel-b">
+              <dl class="kv">
+                <dt>Request</dt><dd><a class="mono" href="#" style="color:var(--info)">CR-0231</a></dd>
+                <dt>Raised by</dt><dd>Leila Haddad, 14 Oct 2026</dd>
+                <dt>Source</dt><dd>Sponsor audit AUD-2026-09, finding 3</dd>
+                <dt>Also updates</dt><dd class="mono" style="font-size:12px">FRM-IMG-014-02, WI-IMG-022</dd>
+                <dt>Validation</dt><dd>OCR profile verified, VR-118</dd>
+              </dl>
+              <p class="why"><b>Why.</b> The header-only check missed a patient's initials burned into the pixels of 3 OCT scans from Site 204. v3.2 adds a pixel scan with a second-person check, moves the key out of the shared drive and locks reviewed log entries.</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-h">Training impact <span class="sp"></span><span class="mono mute" style="font-size:12px">4 of 6 done</span></div>
+            <div class="panel-b">
+              <div class="bar"><i style="width:66.7%"></i></div>
+              <div class="trn">
+                <div class="row"><span class="ini">LH</span>Leila Haddad<span class="sp"></span><span class="tag ok">Signed 01 Dec</span></div>
+                <div class="row"><span class="ini">MA</span>Mateo Alvarez<span class="sp"></span><span class="tag ok">Signed 01 Dec</span></div>
+                <div class="row"><span class="ini">GN</span>Grace Nakamura<span class="sp"></span><span class="tag ok">Signed 03 Dec</span></div>
+                <div class="row"><span class="ini">SO</span>Samuel Osei<span class="sp"></span><span class="tag ok">Signed 08 Dec</span></div>
+                <div class="row"><span class="ini">IF</span>Ines Ferreira<span class="sp"></span><span class="tag warn">Due 19 Dec</span></div>
+                <div class="row"><span class="ini">KB</span>Kai Brennan<span class="sp"></span><span class="tag warn">Due 02 Jan</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-h">Signatures <span class="sp"></span><span class="tag ok"><span class="dot"></span>3 of 3</span></div>
+            <div class="panel-b">
+              <ol class="sig">
+                <li><span class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m2.5 6.5 2.3 2.3 4.7-5"/></svg></span>
+                  <div class="who"><b>Priya Raman</b><span class="role">Author</span></div>
+                  <div class="mean">I am the author of this revision.</div>
+                  <div class="ts"><span>24 Nov 2026 16:42:09 UTC</span><br>Password + one-time code<br>SIG-7C1E-04A9</div></li>
+                <li><span class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m2.5 6.5 2.3 2.3 4.7-5"/></svg></span>
+                  <div class="who"><b>Tomasz Wojcik</b><span class="role">Reviewer</span></div>
+                  <div class="mean">I reviewed this revision for technical accuracy.</div>
+                  <div class="ts"><span>25 Nov 2026 10:15:31 UTC</span><br>Password + one-time code<br>SIG-3B90-D2F6</div></li>
+                <li><span class="ck"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m2.5 6.5 2.3 2.3 4.7-5"/></svg></span>
+                  <div class="who"><b>Adaeze Okafor</b><span class="role">QA approver</span></div>
+                  <div class="mean">I approve this revision for use.</div>
+                  <div class="ts"><span>26 Nov 2026 09:03:54 UTC</span><br>Password + one-time code<br>SIG-E415-88C2</div></li>
+              </ol>
+              <div class="hash">Signed content SHA-256<br>9f2c 41ab e07d 3c58 b6a1 0d94 7e2f c831</div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

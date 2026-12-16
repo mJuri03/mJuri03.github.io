@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcribe · Juri Moon</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+/* page-only CSS here */
+.wrap{max-width:1100px;margin:0 auto;width:100%}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.steps{display:grid;gap:10px;list-style:none}
+.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px}
+.steps li span{font-size:12px;font-weight:600;color:var(--mute);padding-top:2px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+figure img{border-radius:var(--r2);border:1px solid var(--line);background:var(--bg2)}
+figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+.media{display:grid;gap:16px}
+.media.two{grid-template-columns:1fr 1fr}
+@media (max-width:860px){.cols,.media.two{grid-template-columns:1fr}}
+/* app previews (invented content) */
+.win{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;box-shadow:var(--shadow)}
+.win-h{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg2);font-size:12px;color:var(--mute)}
+.win-h i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.win-h .sp{flex:1}
+.win-b{padding:14px 16px;display:grid;gap:8px;font-size:13.5px}
+.ln{display:grid;grid-template-columns:62px 52px 1fr;gap:8px}
+.ln .who{font-size:11.5px;font-weight:600}
+.ln .who.me{color:var(--acc)}.ln .who.them{color:var(--ok)}
+.ln.live span:last-child{color:var(--mute)}
+.note h3{font-size:16px;margin-bottom:2px}
+.note h4{font-size:12px;color:var(--mute);margin:8px 0 2px}
+.note ul{padding-left:18px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px}
+.cal b{font-weight:600;color:var(--mute);text-align:center;font-size:11px}
+.cal span{min-height:46px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;color:var(--mute)}
+.cal span.today{background:var(--acc-soft);color:var(--ink);font-weight:600}
+.cal span em{display:block;font-style:normal;font-size:10.5px;color:var(--ink);background:var(--bg2);border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{padding:10px 12px;border-radius:var(--r2);background:var(--bg2)}
+.msg.miri{background:var(--acc-soft)}
+.msg small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.msg ol{padding-left:18px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="main">
+  <header class="top">
+    <a class="brand" href="../index.html" style="margin:0;padding:0"><i>J</i></a>
+    <div class="crumb"><a href="../index.html">Projects</a> / Earlier work / <b>Transcribe</b></div>
+    <div class="sp"></div>
+    <a class="btn ghost" href="../../index.html">Juri Moon</a>
+  </header>
+  <main class="page wrap">
+    <div class="tour"><b>macOS</b>Records a call on my Mac, transcribes both sides on-device, and turns it into a clean meeting note.</div>
+    <div class="page-head">
+      <div><h1>Transcribe</h1><p class="ink2">Live transcript in, meeting note out.</p></div>
+      <div class="sp"></div>
+      <span class="tag acc">Swift</span> <span class="tag">SpeechAnalyzer</span> <span class="tag ok">On-device</span>
+    </div>
+    <div class="cols">
+      <div class="grid">
+        <div class="win"><div class="win-h"><i></i><i></i><i></i><span>Transcribe · recording 00:14:32</span><div class="sp"></div><span class="tag bad">● REC</span></div>
+          <div class="win-b">
+            <div class="ln"><span class="mono mute">10:02:11</span><span class="who them">THEM</span><span>Can we move the vendor audit to the week of the 20th?</span></div>
+            <div class="ln"><span class="mono mute">10:02:19</span><span class="who me">ME</span><span>Yes, the 20th works. I'll send the agenda Friday.</span></div>
+            <div class="ln"><span class="mono mute">10:02:31</span><span class="who them">THEM</span><span>Great. Include the CAPA status for the two open items.</span></div>
+            <div class="ln live"><span class="mono mute">10:02:40</span><span class="who me">ME</span><span>Will do, and I'll add the training records for…</span></div>
+          </div></div>
+        <div class="win"><div class="win-h"><span>summary.md · written by Claude after the call</span></div>
+          <div class="win-b note">
+            <h3>Vendor audit planning</h3><p class="mute" style="font-size:12px">Tuesday, Dec 15, 2026 · 10:00-10:15 · 15 min</p>
+            <h4>Decisions</h4><ul><li>Vendor audit moves to the week of Dec 20.</li></ul>
+            <h4>Action items</h4><ul><li>Me: send audit agenda by Friday, with CAPA status and training records.</li></ul>
+          </div></div>
+        <p class="mute" style="font-size:12px">Invented example. Real notes stay on my Mac.</p>
+      </div>
+      <div class="grid">
+        <section class="panel"><div class="panel-h">Summary</div><div class="panel-b"><ul class="steps">
+          <li><span>Hears</span>Mic as ME, system audio as THEM, two speech pipelines.</li>
+          <li><span>Writes</span>One transcript per call, saved locally.</li>
+          <li><span>Notes</span>Twice a day, Claude writes summary, decisions, action items.</li>
+          <li><span>Privacy</span>Speech recognition runs on-device; identifiers redacted.</li>
+        </ul></div></section>
+        <section class="panel"><div class="panel-h">Numbers</div><div class="panel-b"><div class="stats">
+          <div class="stat"><b>2</b><span>audio lanes</span></div>
+          <div class="stat"><b>0</b><span>cloud speech</span></div>
+          <div class="stat"><b>2x</b><span>daily summaries</span></div>
+        </div></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

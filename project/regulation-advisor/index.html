@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regulation advisor · Kestrel demo</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+.page-head .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font:12px var(--mono);color:var(--mute)}
+.page-head .meta b{color:var(--ink2);font-weight:500}
+.ra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:start}
+
+/* source document */
+.src{position:sticky;top:76px;display:flex;flex-direction:column;max-height:calc(100dvh - 96px)}
+.src .panel-h .mono{font-size:12px;color:var(--mute);font-weight:400}
+.doc{padding:18px 20px;overflow:auto;font-size:13px;line-height:1.65;color:var(--ink2)}
+.doc .dh{padding-bottom:14px;margin-bottom:14px;border-bottom:1px dashed var(--line2)}
+.doc .dh small{display:block;font:11px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.doc .dh h2{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em;margin:4px 0 2px;line-height:1.35}
+.doc h3{font:600 12px var(--mono);color:var(--ink);margin:16px 0 6px}
+.doc p+p{margin-top:8px}
+.doc .sec{font-family:var(--mono);font-size:12px;color:var(--mute);margin-right:4px}
+.cl{background:var(--acc-soft);color:var(--ink);border-bottom:1.5px solid var(--acc);padding:1px 2px;border-radius:2px}
+.cn{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font:600 10.5px var(--mono);font-style:normal;vertical-align:1px;margin-right:4px;flex:none}
+.src .ft{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 16px;border-top:1px solid var(--line);font:11.5px var(--mono);color:var(--mute)}
+
+/* results */
+.res{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sum{display:flex;flex-direction:column;gap:14px}
+.sum .headline{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;flex-wrap:wrap}
+.sum .headline .ic{width:26px;height:26px;border-radius:7px;background:var(--bad-soft);color:var(--bad);display:grid;place-items:center;flex:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stats .stat{background:var(--panel);padding:10px 12px}
+.stats .stat b{font-size:19px}
+.stats .stat b.bad{color:var(--bad)}
+
+.sop{border-bottom:1px solid var(--line)}
+.sop:last-of-type{border-bottom:0}
+.sr{display:grid;grid-template-columns:22px minmax(0,1fr) 112px 128px;gap:14px;align-items:center;padding:12px 16px}
+.sop.open .sr{box-shadow:inset 2px 0 0 var(--acc);background:var(--raise)}
+.sr .rk{font:500 12px var(--mono);color:var(--mute)}
+.sr .id{font:500 12px var(--mono);color:var(--mute)}
+.sr .ti{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .map{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;font:11.5px var(--mono);color:var(--ink2);border:1px solid var(--line);border-radius:5px;padding:1px 6px 1px 3px;background:var(--bg2)}
+.chip .cn{width:15px;height:15px;font-size:9.5px;margin:0}
+.chip .ar{color:var(--mute)}
+.score{display:flex;flex-direction:column;gap:5px}
+.score span{font:500 12px var(--mono);color:var(--ink2)}
+.score span small{color:var(--mute);font-size:11px}
+.sr .sev{justify-self:end}
+
+/* redline */
+.exp{padding:4px 16px 16px 52px;background:var(--raise);box-shadow:inset 2px 0 0 var(--acc)}
+.exp [data-tabs]{margin-bottom:14px}
+.hunk{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.hunk+.hunk{margin-top:12px}
+.hunk-h{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;flex-wrap:wrap}
+.hunk-h .mono{font-size:12px;color:var(--ink)}
+.hunk-h .sp{flex:1}
+.cite{display:inline-flex;align-items:center;font:11.5px var(--mono);color:var(--mute)}
+.cols{display:grid;grid-template-columns:1fr 1fr}
+.col{padding:10px 12px;font-size:13px;line-height:1.6;color:var(--ink2)}
+.col+.col{border-left:1px solid var(--line)}
+.col .lab{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}
+del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through;text-decoration-thickness:1px;border-radius:2px;padding:0 2px}
+ins{background:var(--ok-soft);color:var(--ok);text-decoration:none;border-radius:2px;padding:0 2px}
+.why{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:13px;color:var(--ink2)}
+.conf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:68px;border-right:1px solid var(--line);padding-right:12px}
+.conf b{font:600 20px var(--sans);color:var(--ink)}
+.conf span{font:10.5px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.why ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+.why li{padding-left:14px;position:relative}
+.why li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:var(--mute)}
+.why li.gap::before{background:var(--warn)}
+.ev{display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--ink2)}
+.ev .q{border-left:2px solid var(--line2);padding:2px 0 2px 10px}
+.ev .q small{display:block;font:11px var(--mono);color:var(--mute);margin-bottom:2px}
+.ev mark{background:var(--warn-soft);color:var(--ink);border-radius:2px;padding:0 2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.acts .sp{flex:1}
+.acts .who{font:11.5px var(--mono);color:var(--mute)}
+.ask{display:flex;gap:8px;align-items:center;margin-top:10px;padding:6px 6px 6px 12px;border:1px solid var(--line2);border-radius:var(--r);background:var(--panel)}
+.ask input{flex:1;min-width:0;background:none;border:0;outline:0;font:inherit;font-size:13px;color:var(--ink)}
+.ask input::placeholder{color:var(--mute)}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sugg button{font:12px var(--sans);color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--panel)}
+.sugg button:hover{border-color:var(--line2);color:var(--ink)}
+
+.below{border-top:1px solid var(--line)}
+.below summary{list-style:none;cursor:pointer;padding:10px 16px;font:12px var(--mono);color:var(--mute);display:flex;gap:8px;align-items:center}
+.below summary::-webkit-details-marker{display:none}
+.below summary::before{content:"+";width:12px;color:var(--ink2)}
+.below[open] summary::before{content:"-"}
+.below .sr{padding:8px 16px;opacity:.75}
+.local{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);font:11.5px var(--mono);color:var(--mute);background:var(--bg2)}
+.local .ok{color:var(--ok);display:inline-flex;align-items:center;gap:6px}
+.local svg{width:13px;height:13px}
+
+@media (max-width:1100px){.sr{grid-template-columns:22px minmax(0,1fr) 112px}.sr .sev{grid-column:2/-1;justify-self:start}}
+@media (max-width:860px){
+  .ra{grid-template-columns:1fr}
+  .src{position:static;max-height:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .sr{grid-template-columns:18px minmax(0,1fr);gap:10px}
+  .sr .score,.sr .sev{grid-column:2}
+  .sr .ti{white-space:normal}
+  .exp{padding:4px 12px 14px}
+  .cols{grid-template-columns:1fr}
+  .col+.col{border-left:0;border-top:1px solid var(--line)}
+  .why{grid-template-columns:1fr}
+  .conf{flex-direction:row;width:auto;border-right:0;border-bottom:1px solid var(--line);padding:0 0 10px;justify-content:flex-start;gap:8px}
+  .acts .sp{display:none}
+}
+#ask{display:none}#ask.on{display:block}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="../index.html"><i>K</i>Kestrel</a>
+    <div class="grp">Documents</div>
+    <a href="../doc-versions/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>Doc versions</a>
+    <a href="../regulation-advisor/index.html" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 2 4v4c0 3.5 2.6 5.6 6 6.5 3.4-.9 6-3 6-6.5V4z"/></svg>Regulation advisor</a>
+    <div class="grp">Agents</div>
+    <a href="../capa-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>Issue investigator</a>
+    <a href="../client-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5 6 8l3 3 5-7.5"/></svg>Client finder</a>
+    <a href="../code-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5.5 4-4 4 4 4M10.5 4l4 4-4 4"/></svg>Code agent</a>
+    <div class="grp">Imaging</div>
+    <a href="../anomaly-detector/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 13.5 4.7v6.6L8 14.5 2.5 11.3V4.7z"/></svg>Cell anomalies</a>
+    <a href="../segmentation/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M4 11c2-5 5-6 8-6"/></svg>Segmentation</a>
+    <div class="foot">Demo · fake data<br><a href="../../index.html">Juri Moon</a></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Halden Eye Imaging Lab / <b>Regulation advisor</b></div>
+      <div class="sp"></div>
+      <div class="search">Search<span class="kbd">⌘K</span></div>
+      <div class="avatar">RA</div>
+    </header>
+    <main class="page">
+      <div class="tour"><b>Demo</b>Paste a new rule from a regulator, and the advisor shows which of the lab's procedures it touches and how to reword them.</div>
+      <div class="page-head">
+        <div>
+          <h1>Electronic Image Transfer draft guidance</h1>
+          <div class="meta"><span>Run <b>RA-0412</b></span><span>Pasted by <b>Rhea Anand</b></span><span>15 Dec 2026, 14:06</span><span>Compared to <b>62 effective SOPs</b></span></div>
+        </div>
+        <div class="sp"></div>
+        <button class="btn"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2v3h-3"/></svg>Re-run</button>
+        <button class="btn pri"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3v10M3 8h10"/></svg>Paste new text</button>
+      </div>
+
+      <div class="ra">
+        <!-- pasted regulation -->
+        <section class="panel src" aria-label="Pasted regulation">
+          <div class="panel-h">Pasted text<span class="sp"></span><span class="mono">2,184 words</span><span class="tag acc">4 clauses</span></div>
+          <div class="doc">
+            <div class="dh">
+              <small>Office of Clinical Imaging Standards · Draft · fictional</small>
+              <h2>Draft Guidance: Electronic Image Transfer in Clinical Trials (2026)</h2>
+              <span class="mono mute" style="font-size:11.5px">Docket OCIS-2026-D-0188 · comments due 12 Mar 2027</span>
+            </div>
+            <h3>4. Transfer of image files</h3>
+            <p><span class="sec">4.1</span>This section applies to any electronic movement of trial images from a clinical site to a central reading facility, whether by web portal, secure file transfer or physical media converted on receipt.</p>
+            <p><span class="sec">4.2</span><span class="cl"><i class="cn">1</i>Sponsors and reading facilities should verify each transferred image file using a cryptographic checksum of SHA-256 or stronger, computed at the site before transfer and recomputed on receipt. MD5 alone is not considered sufficient.</span> Files that fail verification should not enter the reading workflow.</p>
+            <p><span class="sec">4.3</span>The transfer method should be described in the imaging charter, including the software and version used by each site.</p>
+            <p><span class="sec">4.5</span><span class="cl"><i class="cn">2</i>Burned-in pixel annotations that contain direct identifiers should be detected and masked before images are released to readers, and each masking step should be recorded.</span> Header de-identification alone does not address text rendered into the image.</p>
+            <h3>5. Communication with sites</h3>
+            <p><span class="sec">5.1</span><span class="cl"><i class="cn">3</i>Receipt of each transfer should be acknowledged to the sending site within 2 business days, listing the files accepted and any files rejected with the reason.</span></p>
+            <p><span class="sec">5.2</span>Queries about image quality may be sent separately and are outside the scope of this section.</p>
+            <h3>6. Records</h3>
+            <p><span class="sec">6.1</span>Definitions of transfer log, manifest and checksum are given in Appendix A.</p>
+            <p><span class="sec">6.3</span><span class="cl"><i class="cn">4</i>Transfer logs, including checksums and acknowledgements, should be retained for the same period as the trial master file.</span></p>
+          </div>
+          <div class="ft"><span>4 clauses extracted</span><span>11 passages skipped: scope, definitions</span></div>
+        </section>
+
+        <!-- advisor result -->
+        <div class="res">
+          <section class="panel">
+            <div class="panel-b sum">
+              <div class="headline"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4.5v4.5M8 11.5v.01"/><circle cx="8" cy="8" r="6.5"/></svg></span>3 SOPs affected, 1 needs change before go-live</div>
+              <div class="stats">
+                <div class="stat"><b>4</b><span>clauses</span></div>
+                <div class="stat"><b>62</b><span>SOPs checked</span></div>
+                <div class="stat"><b>3</b><span>affected</span></div>
+                <div class="stat"><b class="bad">1</b><span>blocks go-live</span></div>
+              </div>
+              <div class="mono mute" style="font-size:11.5px">Go-live: image upload portal v2, 20 Jan 2027</div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-h">Affected SOPs<span class="sp"></span><span class="mono mute" style="font-size:12px;font-weight:400">ranked by match</span></div>
+
+            <div class="sop open">
+              <div class="sr">
+                <span class="rk">01</span>
+                <div>
+                  <div class="id">SOP-IMG-014 · rev C</div>
+                  <div class="ti">Image receipt and upload verification</div>
+                  <div class="map"><span class="chip"><i class="cn">1</i><span class="ar">to</span>§6.2</span><span class="chip"><i class="cn">3</i><span class="ar">to</span>§6.4</span><span class="chip"><i class="cn">4</i><span class="ar">to</span>§8.1</span></div>
+                </div>
+                <div class="score"><span>94% <small>match</small></span><div class="bar"><i style="width:94%"></i></div></div>
+                <span class="tag bad sev"><i class="dot"></i>Before go-live</span>
+              </div>
+              <div class="exp">
+                <div data-tabs="img014"><button data-tab="red" aria-selected="true">Suggested redline</button><button data-tab="ev">Evidence</button></div>
+
+                <div data-pane="img014:red">
+                  <div class="hunk">
+                    <div class="hunk-h"><span class="mono">§6.2 Checksum verification</span><span class="cite"><i class="cn">1</i>Guidance §4.2</span><span class="sp"></span><span class="tag bad">Required</span></div>
+                    <div class="cols">
+                      <div class="col"><div class="lab">Current · rev C</div>On receipt, the Image Coordinator compares the <del>MD5</del> checksum in the transfer manifest against the checksum of the received file. Mismatched files are re-requested from the site.</div>
+                      <div class="col"><div class="lab">Proposed</div>On receipt, the Image Coordinator compares the <ins>SHA-256</ins> checksum in the transfer manifest against the <ins>SHA-256</ins> checksum <ins>computed on</ins> the received file. <ins>MD5 is not accepted as the only check.</ins> Mismatched files are <ins>quarantined and</ins> re-requested from the site.</div>
+                    </div>
+                  </div>
+                  <div class="hunk">
+                    <div class="hunk-h"><span class="mono">§6.4 Site acknowledgement</span><span class="cite"><i class="cn">3</i>Guidance §5.1</span><span class="sp"></span><span class="tag warn">Recommended</span></div>
+                    <div class="cols">
+                      <div class="col"><div class="lab">Current · rev C</div>The site is notified that images were received within <del>5 business days</del> of upload.</div>
+                      <div class="col"><div class="lab">Proposed</div>The site is notified that images were received within <ins>2 business days</ins> of upload<ins>, with a list of accepted files and any rejected files with the reason</ins>.</div>
+                    </div>
+                  </div>
+                  <div class="hunk">
+                    <div class="hunk-h"><span class="mono">§8.1 Records</span><span class="cite"><i class="cn">4</i>Guidance §6.3</span><span class="sp"></span><span class="tag">No change</span></div>
+                    <div class="cols">
+                      <div class="col"><div class="lab">Current · rev C</div>Transfer logs and checksums are filed in the trial master file and kept for its full retention period.</div>
+                      <div class="col"><div class="lab">Proposed</div><span class="mute">Already meets clause 4. Keep as is.</span></div>
+                    </div>
+                  </div>
+
+                  <div class="why">
+                    <div class="conf"><b>0.91</b><span>confidence</span></div>
+                    <ul>
+                      <li>§6.2 names MD5 as the only integrity check; clause 1 says MD5 alone is not enough. Portal v2 uses this SOP from day one.</li>
+                      <li>§6.4 allows 5 business days; clause 3 asks for 2 and a file list.</li>
+                      <li class="gap">Not checked: whether portal v2 can compute SHA-256 at the site. Confirm against SOP-IT-031.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div data-pane="img014:ev" hidden>
+                  <div class="ev">
+                    <div class="q"><small>SOP-IMG-014 §6.2 · rev C, effective 03 Jun 2025</small>On receipt, the Image Coordinator compares the <mark>MD5 checksum</mark> in the transfer manifest against the checksum of the received file.</div>
+                    <div class="q"><small>Guidance §4.2 · clause 1</small><mark>MD5 alone is not considered sufficient.</mark></div>
+                    <div class="q"><small>SOP-IMG-014 §6.4 · rev C</small>The site is notified that images were received within <mark>5 business days</mark> of upload.</div>
+                    <div class="q"><small>Guidance §5.1 · clause 3</small>Receipt of each transfer should be acknowledged to the sending site <mark>within 2 business days</mark>.</div>
+                    <div class="q"><small>Change control CC-0291 · open</small>Portal v2 go-live set for 20 Jan 2027; SOP-IMG-014 listed as a governing procedure.</div>
+                  </div>
+                </div>
+
+                <div class="acts">
+                  <button class="btn pri"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 1.5h5l3 3v10H4z"/><path d="M8 7v5M5.5 9.5h5"/></svg>Open change request</button>
+                  <button class="btn" data-toggle="#ask" data-class="on" aria-pressed="true">Ask a follow-up</button>
+                  <button class="btn ghost">Dismiss</button>
+                  <span class="sp"></span>
+                  <span class="who">Owner: Tomas Veld, QA</span>
+                </div>
+                <div id="ask" class="on">
+                  <label class="ask"><input type="text" placeholder="Ask about SOP-IMG-014 and this guidance" aria-label="Follow-up question"><button class="btn pri" style="height:28px">Ask</button></label>
+                  <div class="sugg"><button>Does §6.2 also cover DVD uploads?</button><button>Draft the training note</button><button>Which studies use rev C?</button></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sop">
+              <div class="sr">
+                <span class="rk">02</span>
+                <div>
+                  <div class="id">SOP-DM-007 · rev F</div>
+                  <div class="ti">De-identification of clinical images</div>
+                  <div class="map"><span class="chip"><i class="cn">2</i><span class="ar">to</span>§5.3</span></div>
+                </div>
+                <div class="score"><span>81% <small>match</small></span><div class="bar"><i style="width:81%"></i></div></div>
+                <span class="tag warn sev"><i class="dot"></i>Next review</span>
+              </div>
+            </div>
+
+            <div class="sop">
+              <div class="sr">
+                <span class="rk">03</span>
+                <div>
+                  <div class="id">SOP-QA-022 · rev B</div>
+                  <div class="ti">Record retention and archiving</div>
+                  <div class="map"><span class="chip"><i class="cn">4</i><span class="ar">to</span>§7.1</span></div>
+                </div>
+                <div class="score"><span>63% <small>match</small></span><div class="bar"><i style="width:63%"></i></div></div>
+                <span class="tag info sev"><i class="dot"></i>Wording only</span>
+              </div>
+            </div>
+
+            <details class="below">
+              <summary>2 more checked, below 50% match</summary>
+              <div class="sr">
+                <span class="rk">04</span>
+                <div><div class="id">SOP-IT-031 · rev A</div><div class="ti">Secure file transfer setup</div></div>
+                <div class="score"><span>41% <small>match</small></span><div class="bar"><i style="width:41%"></i></div></div>
+                <span class="tag sev">Not affected</span>
+              </div>
+              <div class="sr">
+                <span class="rk">05</span>
+                <div><div class="id">SOP-IMG-009 · rev D</div><div class="ti">Site imaging certification</div></div>
+                <div class="score"><span>22% <small>match</small></span><div class="bar"><i style="width:22%"></i></div></div>
+                <span class="tag sev">Not affected</span>
+              </div>
+            </details>
+          </section>
+
+          <div class="local">
+            <span class="ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Model ran locally, no data left the lab</span>
+            <span>halden-gpu-02</span><span>41 s</span><span>SOP index 15 Dec, 06:00</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>

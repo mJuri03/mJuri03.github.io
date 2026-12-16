@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client search · autoplay demo</title>
+<meta name="description" content="An autoplay demo: an AI agent builds a Webset, searches the web with Exa, ranks eye-disease biotechs that need a reading center, and drafts the outreach.">
+<!-- Companies and trials are public; the Annexon news and papers are public and were found with Exa on 2026-12-16. People, emails, the team and Halden Eye Imaging Lab are invented. -->
+<link rel="stylesheet" href="../kestrel.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&display=swap">
+<link rel="stylesheet" href="scene.css?v=39">
+</head>
+<body>
+<div class="world" aria-hidden="true"><div class="bg"></div></div>
+<header class="hdr">
+  <a class="back" href="../index.html">&larr; Projects</a>
+  <span class="credit">Search powered by <em>Exa</em></span>
+</header>
+<main class="view" aria-label="Autoplay demo: client search for an eye imaging reading center"><div id="stage"></div></main>
+<nav class="chap" aria-label="Chapters">
+  <div class="ctl">
+    <button class="sq mo" id="pv" aria-label="Previous chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+    <button class="sq" id="pp" aria-label="Play or pause">
+      <svg class="i-pause" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      <svg class="i-play" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 3v10l8.5-5z"/></svg>
+    </button>
+    <button class="sq mo" id="nx" aria-label="Next chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+  </div>
+  <div class="segs"></div>
+  <div class="mlab"><span></span><div class="mdots"></div></div>
+  <button class="sq" id="rp" aria-label="Replay from the start"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2v3h3"/></svg></button>
+</nav>
+<script src="data.js?v=39"></script>
+<script src="scene.js?v=39"></script>
+</body>
+</html>

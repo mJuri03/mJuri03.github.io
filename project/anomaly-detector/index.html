@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell anomalies · Kestrel demo</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+.ph-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font:12px var(--mono);color:var(--mute)}
+.ph-meta .sep{opacity:.5}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start}
+.side-col{display:flex;flex-direction:column;gap:16px}
+
+/* viewer */
+.vbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vbar .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden}
+.seg button{height:30px;padding:0 10px;font:500 12px var(--mono);color:var(--ink2);border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink)}
+.btn[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--acc)}
+.btn[aria-pressed=true] .sw{background:var(--acc)}
+.sw{width:22px;height:12px;border-radius:6px;background:var(--line2);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:var(--acc-ink);transition:transform .15s}
+.btn[aria-pressed=true] .sw::after{transform:translateX(10px)}
+.leg{display:flex;gap:12px;font:11.5px var(--mono);color:var(--mute)}
+.leg i{display:inline-block;width:10px;height:10px;border:2px solid;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.stage{position:relative;background:#0b0b0b;overflow:hidden;aspect-ratio:4/3}
+.zoom{position:absolute;inset:0;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.zoom img,.zoom svg{position:absolute;inset:0;width:100%;height:100%}
+.ov{opacity:0;transition:opacity .15s}
+#viewer.on .ov{opacity:1}
+.ov polygon{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ov .poly polygon{stroke:var(--bad);fill:color-mix(in srgb,var(--bad) 14%,transparent)}
+.ov .pleo polygon{stroke:var(--warn);fill:color-mix(in srgb,var(--warn) 14%,transparent)}
+.ov .rej polygon{stroke-dasharray:4 3;fill:none;opacity:.55}
+.ov .sel polygon{stroke-width:3}
+.ov g{cursor:pointer}
+.pin{position:absolute;transform:translate(-50%,-50%) scale(calc(1 / var(--z,1)));width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--mono);color:#111;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 0 0 2px #0b0b0b}
+#viewer.on .pin{opacity:1}
+.pin.poly{background:var(--bad)}.pin.pleo{background:var(--warn)}
+.pin.rej{background:#777}
+.pin.sel{box-shadow:0 0 0 2px #0b0b0b,0 0 0 4px var(--acc)}
+.hud{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;font:11px var(--mono);color:#ddd;pointer-events:none}
+.hud{width:25%}
+.scale{height:5px;border:1.5px solid #eee;border-top:0}
+.corner{position:absolute;top:10px;left:12px;font:11px/1.5 var(--mono);color:#cfcfcf;background:#0b0b0bb3;padding:4px 8px;border-radius:4px}
+.corner.r{left:auto;right:12px;text-align:right}
+.vfoot{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.vfoot div{padding:10px 14px;border-right:1px solid var(--line);font:12px var(--mono);color:var(--mute)}
+.vfoot div:last-child{border-right:0}
+.vfoot b{display:block;color:var(--ink);font:500 13px var(--sans)}
+
+/* selected flag */
+.det{display:grid;grid-template-columns:200px 1fr;gap:0}
+.det .big{border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:8px}
+.det .big svg{width:100%;aspect-ratio:1;border-radius:8px;background:#0b0b0b;display:block}
+.det .big polygon{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.det .big .cap{font:11px var(--mono);color:var(--mute);text-align:center}
+.det table{font-size:12.5px}
+.det td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+.det .why{padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.det .why b{color:var(--ink);font-weight:500}
+/* metrics */
+.m{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.m:last-of-type{border-bottom:0}
+.m .k{font-size:13px;color:var(--ink2)}
+.m .v{font:600 15px var(--mono);text-align:right}
+.m .v small{font:400 11px var(--mono);color:var(--mute);margin-left:3px}
+.rng{grid-column:1/-1;position:relative;height:6px;border-radius:3px;background:var(--line);margin:8px 0 4px}
+.rng .n{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 38%,transparent);border-radius:3px}
+.rng .x{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.rng.warn .x{background:var(--warn)}.rng.bad .x{background:var(--bad)}
+.m .lbl{grid-column:1/-1;display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute)}
+.model{display:flex;gap:10px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);background:var(--bg2);border-radius:0 0 var(--r2) var(--r2);font:11.5px var(--mono);color:var(--mute)}
+.model b{color:var(--ink2);font-weight:500}
+
+/* queue */
+.prog{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.prog .row{font-size:13px}
+.prog .row .sp{flex:1}
+.prog .bar{display:flex;gap:2px;background:none}
+.prog .bar i{flex:1;background:var(--line);border-radius:2px}
+.prog .bar i.acc{background:var(--acc)}.prog .bar i.rej{background:var(--mute)}
+.q{list-style:none}
+.q li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.q li:last-child{border-bottom:0}
+.q li:hover{background:var(--raise)}
+.q li.sel{background:var(--raise);box-shadow:inset 2px 0 0 var(--acc)}
+.th{width:52px;height:52px;border-radius:6px;overflow:hidden;border:1px solid var(--line2);background:#0b0b0b}
+.th svg{display:block;width:100%;height:100%}
+.th polygon{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.q .h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.q .h b{font:600 12px var(--mono)}
+.q .h .sp{flex:1}
+.q .d{font:11.5px var(--mono);color:var(--mute);margin-top:3px}
+.q .act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.q .act .btn{height:28px;padding:0 10px;font-size:12px}
+.q .act .btn.ok{color:var(--ok)}.q .act .btn.no{color:var(--bad)}
+.q .done{margin-top:6px;font:11.5px var(--mono);color:var(--ink2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.q .done a{color:var(--mute);text-decoration:underline;cursor:pointer}
+.conf{font:500 11.5px var(--mono);color:var(--ink2)}
+.cbar{width:40px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;display:inline-block;vertical-align:middle;margin-left:4px}
+.cbar i{display:block;height:100%;background:var(--ink2)}
+.kb{font:11px var(--mono);color:var(--mute);padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap}
+
+@media (max-width:1180px){.lay{grid-template-columns:minmax(0,1fr) 320px}}
+@media (max-width:860px){
+  .lay{grid-template-columns:1fr}
+  .vfoot{grid-template-columns:1fr 1fr}
+  .vfoot div:nth-child(2){border-right:0}
+  .vfoot div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .leg,.corner{display:none}
+  .det{grid-template-columns:1fr}
+  .det .big{border-right:0;border-bottom:1px solid var(--line)}
+  .det .big svg{max-width:220px;margin:0 auto}
+  .page-head .btn{flex:1;justify-content:center}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="../index.html"><i>K</i>Kestrel</a>
+    <div class="grp">Documents</div>
+    <a href="../doc-versions/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></svg>Doc versions</a>
+    <a href="../regulation-advisor/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 2 4v4c0 3.5 2.6 5.6 6 6.5 3.4-.9 6-3 6-6.5V4z"/></svg>Regulation advisor</a>
+    <div class="grp">Agents</div>
+    <a href="../capa-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>Issue investigator</a>
+    <a href="../client-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13.5 6 8l3 3 5-7.5"/></svg>Client finder</a>
+    <a href="../code-agent/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5.5 4-4 4 4 4M10.5 4l4 4-4 4"/></svg>Code agent</a>
+    <div class="grp">Imaging</div>
+    <a href="../anomaly-detector/index.html" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5 13.5 4.7v6.6L8 14.5 2.5 11.3V4.7z"/></svg>Cell anomalies</a>
+    <a href="../segmentation/index.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M4 11c2-5 5-6 8-6"/></svg>Segmentation</a>
+    <div class="foot">Demo · fake data<br><a href="../../index.html">Juri Moon</a></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Halden Eye Imaging Lab / <b>Cell anomalies</b></div>
+      <div class="sp"></div>
+      <div class="search">Search<span class="kbd">⌘K</span></div>
+      <div class="avatar">RA</div>
+    </header>
+    <main class="page">
+      <div class="tour"><b>Demo</b>A model marks cells in this eye image that look too large or oddly shaped, and an expert accepts or rejects each mark.</div>
+      <div class="page-head">
+        <div>
+          <h1>S-0418 OD, Visit 3</h1>
+          <div class="ph-meta"><span>Central endothelium</span><span class="sep">/</span><span>IMG-0418-V3-02</span><span class="sep">/</span><span>Captured 04 Nov 2026, 10:42</span><span class="sep">/</span><span class="tag warn"><span class="dot"></span>In review</span></div>
+        </div>
+        <div class="sp"></div>
+        <button class="btn">Skip image</button>
+        <button class="btn pri" id="sign" disabled style="opacity:.5;cursor:not-allowed">Sign off review</button>
+      </div>
+
+      <div class="lay">
+        <div class="side-col">
+        <section class="panel on" id="viewer" aria-label="Endothelium image">
+          <div class="vbar">
+            <button class="btn" data-toggle="#viewer" data-class="on" aria-pressed="true"><span class="sw"></span>Flags overlay</button>
+            <div class="seg" id="zoom" aria-label="Zoom"><button aria-pressed="true" data-z="1">Fit</button><button data-z="2">2x</button><button data-z="4">4x</button></div>
+            <div class="sp"></div>
+            <div class="leg"><span><i style="border-color:var(--bad)"></i>Enlarged</span><span><i style="border-color:var(--warn)"></i>Irregular</span><span><i style="border-color:var(--mute);border-style:dashed"></i>Rejected</span></div>
+          </div>
+          <div class="stage">
+            <div class="zoom" id="zl">
+              <img src="mosaic.svg" alt="Specular microscope image of corneal endothelial cells, mostly regular hexagons with a cluster of enlarged cells" width="800" height="600">
+              <svg class="ov" id="ov" viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div id="pins"></div>
+            </div>
+            <div class="corner">S-0418 OD V3<br>Center, 0.0 / 0.0 mm</div>
+            <div class="corner r">252 cells traced<br>Frame 400 x 300 µm</div>
+            <div class="hud"><span id="sl">100 µm</span><div class="scale"></div></div>
+          </div>
+          <div class="vfoot">
+            <div>Cells traced<b>252</b></div>
+            <div>Area analyzed<b>0.106 mm²</b></div>
+            <div>Mean cell area<b>426 µm²</b></div>
+            <div>Pixel size<b>0.50 µm</b></div>
+          </div>
+        </section>
+        <section class="panel" id="det" aria-label="Selected flag"></section>
+        </div>
+
+        <div class="side-col">
+          <section class="panel" aria-label="Cell metrics">
+            <div class="panel-h">Cell metrics<span class="sp"></span><span class="tag warn">2 outside range</span></div>
+            <div class="m"><span class="k">Cell density</span><span class="v">2,368<small>cells/mm²</small></span>
+              <div class="rng"><span class="n" style="left:25%;right:25%"></span><span class="x" style="left:43%"></span></div>
+              <div class="lbl"><span>1,500</span><span>normal 2,000 to 3,000</span><span>3,500</span></div></div>
+            <div class="m"><span class="k">Size variation (CV)</span><span class="v" style="color:var(--bad)">41<small>%</small></span>
+              <div class="rng bad"><span class="n" style="left:25%;right:50%"></span><span class="x" style="left:76%"></span></div>
+              <div class="lbl"><span>10</span><span>normal 20 to 30</span><span>50</span></div></div>
+            <div class="m"><span class="k">Hexagonality</span><span class="v" style="color:var(--warn)">52<small>%</small></span>
+              <div class="rng warn"><span class="n" style="left:50%;right:0"></span><span class="x" style="left:30%"></span></div>
+              <div class="lbl"><span>40</span><span>normal 60 or more</span><span>80</span></div></div>
+            <div class="m"><span class="k">vs Visit 2 density</span><span class="v">-3.1<small>%</small></span>
+              <div class="lbl" style="margin-top:4px"><span>V2: 2,444 cells/mm²</span><span>12 wk apart</span></div></div>
+            <div class="model"><span>Model <b>endoflag v2.3.1</b></span><span>Threshold <b>0.60</b></span><span>Image quality <b>0.92</b></span></div>
+          </section>
+
+          <section class="panel" aria-label="Review queue">
+            <div class="panel-h">Review queue<span class="sp"></span><span class="mute mono" style="font-size:12px">sorted by confidence</span></div>
+            <div class="prog">
+              <div class="row"><b id="pn">3 of 7 reviewed</b><span class="sp"></span><span class="mono mute" style="font-size:12px" id="pc">2 accepted, 1 rejected</span></div>
+              <div class="bar" id="pb"></div>
+            </div>
+            <ul class="q" id="q"></ul>
+            <div class="kb"><span><span class="kbd">A</span> accept</span><span><span class="kbd">R</span> reject</span><span><span class="kbd">J</span><span class="kbd">K</span> next, prev</span></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../kestrel.js"></script>
+<script>
+// fake flags: polygons in image px (800 x 600, 2 px per µm)
+const F = [
+  {t:"poly",c:.97,cx:242,cy:352,a:1345,r:3.16,s:5,p:"194,364 194,333 206,327 280,313 272,407 270,407",st:"acc",at:"10:51"},
+  {t:"poly",c:.94,cx:310,cy:379,a:1218,r:2.86,s:8,p:"272,407 280,313 320,337 339,363 340,383 327,406 316,413 283,414",st:"acc",at:"10:52"},
+  {t:"poly",c:.91,cx:253,cy:280,a:1201,r:2.82,s:6,p:"206,327 216,248 234,239 277,262 282,306 280,313"},
+  {t:"pleo",c:.88,cx:605,cy:71,a:208,r:.49,s:4,p:"590,86 601,54 604,52 612,56 619,104"},
+  {t:"poly",c:.78,cx:158,cy:359,a:924,r:2.17,s:7,p:"109,382 110,362 142,335 191,331 194,333 194,364 191,370 132,393"},
+  {t:"pleo",c:.71,cx:663,cy:265,a:363,r:.85,s:7,p:"636,274 636,255 661,250 673,252 684,259 688,276 668,290",st:"rej",at:"10:53",why:"Border artifact"},
+  {t:"pleo",c:.62,cx:658,cy:156,a:296,r:.70,s:5,p:"644,128 671,135 673,172 656,177 643,166"}
+];
+const NAME = {poly:"Enlarged cell", pleo:"Irregular shape"}, TAG = {poly:"bad", pleo:"warn"};
+let sel = 2, z = 1;
+const $ = id => document.getElementById(id);
+
+function draw() {
+  $("ov").innerHTML = F.map((f, i) => `<g class="${f.t} ${f.st === "rej" ? "rej" : ""} ${i === sel ? "sel" : ""}" data-i="${i}"><polygon points="${f.p}"/></g>`).join("");
+  $("pins").innerHTML = F.map((f, i) => `<span class="pin ${f.t} ${f.st === "rej" ? "rej" : ""} ${i === sel ? "sel" : ""}" style="left:${f.cx / 8}%;top:${(f.cy - (f.t === "pleo" ? 28 : 0)) / 6}%">${i + 1}</span>`).join("");
+  $("q").innerHTML = F.map((f, i) => {
+    const w = Math.max(64, Math.sqrt(f.a * 4) * 1.7), x = f.cx - w / 2, y = f.cy - w / 2;
+    const done = f.st ? `<div class="done"><span class="tag ${f.st === "acc" ? "ok" : ""}">${f.st === "acc" ? "Accepted" : "Rejected"}</span>${f.why ? f.why + ", " : ""}RA ${f.at}<a data-undo="${i}">Undo</a></div>`
+      : `<div class="act"><button class="btn ok" data-a="${i}">Accept</button><button class="btn no" data-r="${i}">Reject</button><button class="btn ghost" data-r="${i}" data-why="Border artifact">Artifact</button></div>`;
+    return `<li class="${i === sel ? "sel" : ""}" data-i="${i}"><div class="th"><svg viewBox="${x} ${y} ${w} ${w}"><image href="mosaic.svg" width="800" height="600"/><polygon points="${f.p}" style="stroke:var(--${TAG[f.t]})"/></svg></div>
+      <div><div class="h"><b>#${i + 1}</b><span class="tag ${TAG[f.t]}">${NAME[f.t]}</span><span class="sp"></span><span class="conf">${Math.round(f.c * 100)}%<span class="cbar"><i style="width:${f.c * 100}%"></i></span></span></div>
+      <div class="d">${f.a} µm², ${f.r.toFixed(2)}x mean, ${f.s} sides</div>${done}</div></li>`;
+  }).join("");
+  const f0 = F[sel], w0 = Math.max(110, Math.sqrt(f0.a * 4) * 3), nb = f0.t === "poly" ? 426 : 431;
+  const cvL = f0.t === "poly" ? "Area vs neighbors" : "Shape: sides";
+  $("det").innerHTML = `<div class="panel-h">Flag #${sel + 1}<span class="tag ${TAG[f0.t]}">${NAME[f0.t]}</span><span class="sp"></span><span class="mono mute" style="font-size:12px">x ${Math.round(f0.cx / 2)} µm, y ${Math.round(f0.cy / 2)} µm</span></div>
+    <div class="det"><div class="big"><svg viewBox="${f0.cx - w0 / 2} ${f0.cy - w0 / 2} ${w0} ${w0}"><image href="mosaic.svg" width="800" height="600"/><polygon points="${f0.p}" style="stroke:var(--${TAG[f0.t]})"/></svg><span class="cap">${Math.round(w0 / 2)} x ${Math.round(w0 / 2)} µm crop</span></div>
+    <div><table class="t"><thead><tr><th>Measure</th><th style="text-align:right">This cell</th><th style="text-align:right">Neighbors</th><th style="text-align:right">Image</th></tr></thead><tbody>
+    <tr><td>Area</td><td class="n" style="color:var(--${f0.r > 1.8 ? "bad" : "ink"})">${f0.a} µm²</td><td class="n">${Math.round(nb * (f0.t === "poly" ? 1.24 : 1.08))} µm²</td><td class="n">426 µm²</td></tr>
+    <tr><td>Sides</td><td class="n" style="color:var(--${f0.s === 6 ? "ink" : "warn"})">${f0.s}</td><td class="n">${f0.t === "poly" ? "6.1" : "5.6"}</td><td class="n">5.9</td></tr>
+    <tr><td>Elongation</td><td class="n">${(f0.t === "poly" ? 1.3 + f0.c / 4 : 1.6 + f0.c).toFixed(2)}</td><td class="n">1.21</td><td class="n">1.18</td></tr>
+    <tr><td>Model score</td><td class="n">${f0.c.toFixed(2)}</td><td class="n mute">-</td><td class="n mute">cutoff 0.60</td></tr>
+    </tbody></table>
+    <div class="why"><b>Why flagged:</b> ${f0.t === "poly" ? `area ${f0.r.toFixed(1)}x the image mean, part of a cluster of ${F.filter(g => g.t === "poly").length} enlarged cells near center.` : `${f0.s} sides and a stretched outline in a zone where cell shape varies.`}</div></div></div>`;
+  const acc = F.filter(f => f.st === "acc").length, rej = F.filter(f => f.st === "rej").length;
+  $("pn").textContent = `${acc + rej} of ${F.length} reviewed`;
+  $("pc").textContent = `${acc} accepted, ${rej} rejected`;
+  $("pb").innerHTML = F.map(f => `<i class="${f.st || ""}"></i>`).join("");
+  const all = acc + rej === F.length;
+  $("sign").disabled = !all; $("sign").style.cssText = all ? "" : "opacity:.5;cursor:not-allowed";
+  const f = F[sel];
+  $("zl").style.transformOrigin = `${f.cx / 8}% ${f.cy / 6}%`;
+  $("zl").style.transform = `scale(${z})`;
+  $("zl").style.setProperty("--z", z);
+  $("sl").textContent = `${100 / z} µm`;
+}
+function decide(i, st, why) {
+  Object.assign(F[i], {st, why, at: new Date().toTimeString().slice(0, 5)});
+  const next = F.findIndex(f => !f.st);
+  if (next > -1) sel = next;
+  draw();
+}
+document.addEventListener("click", e => {
+  const d = e.target.closest("[data-a],[data-r],[data-undo]");
+  if (d) {
+    if (d.dataset.undo) { delete F[d.dataset.undo].st; sel = +d.dataset.undo; draw(); }
+    else decide(+(d.dataset.a ?? d.dataset.r), d.dataset.a ? "acc" : "rej", d.dataset.why);
+    return;
+  }
+  const row = e.target.closest("[data-i]");
+  if (row) { sel = +row.dataset.i; draw(); }
+  const zb = e.target.closest("[data-z]");
+  if (zb) { z = +zb.dataset.z; document.querySelectorAll("#zoom button").forEach(b => b.setAttribute("aria-pressed", b === zb)); draw(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea")) return;
+  const k = e.key.toLowerCase();
+  if (k === "j" || k === "k") { sel = (sel + (k === "j" ? 1 : F.length - 1)) % F.length; draw(); }
+  if (k === "a" && !F[sel].st) decide(sel, "acc");
+  if (k === "r" && !F[sel].st) decide(sel, "rej");
+});
+draw();
+</script>
+</body>
+</html>

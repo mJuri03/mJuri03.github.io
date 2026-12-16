@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestrel · product demo by Juri Moon</title>
+<meta name="description" content="Kestrel: a quality and AI suite for an eye-imaging lab. Front-end demo, fake data.">
+<link rel="stylesheet" href="kestrel.css">
+<style>
+body{font-size:15px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+.bar-top{display:flex;align-items:center;gap:16px;height:64px;border-bottom:1px solid var(--line)}
+.bar-top .sp{flex:1}
+.bar-top a.back{color:var(--mute);font-size:13px}
+.bar-top a.back:hover{color:var(--ink)}
+.intro{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:end;padding:48px 0 28px}
+.intro h1{font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.015em;line-height:1.25}
+.intro h1 span{color:var(--acc)}
+.intro p{color:var(--ink2);max-width:46ch;font-size:16px}
+.group{padding:28px 0 8px;display:flex;align-items:baseline;gap:14px;border-top:1px solid var(--line);margin-top:28px}
+.group h2{font-size:15px;font-weight:600}
+.group span{font:12px var(--mono);color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;padding:16px 0}
+.card{grid-column:span 4;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;transition:border-color .2s,transform .3s cubic-bezier(.16,1,.3,1)}
+.card.wide{grid-column:span 6}
+.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.card .shot{aspect-ratio:16/10;overflow:hidden;border-bottom:1px solid var(--line);background:var(--bg2)}
+.card .shot img{width:100%;height:100%;object-fit:cover;object-position:top left;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.card:hover .shot img{transform:scale(1.03)}
+.card .meta{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.card .meta .row{justify-content:space-between}
+.card h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.card p{color:var(--ink2);font-size:14px}
+.card .url{font:12px var(--mono);color:var(--mute)}
+.card .go{font:12px var(--mono);color:var(--mute)}
+.card:hover .go{color:var(--ink)}
+footer{padding:48px 0 64px;color:var(--mute);font:12px var(--mono);border-top:1px solid var(--line);margin-top:40px}
+footer a{color:var(--ink2);text-decoration:underline}
+.cards.four .card{grid-column:span 3}
+@media (max-width:960px){.card,.card.wide,.cards.four .card{grid-column:span 6}}
+@media (max-width:640px){
+  .wrap{padding:0 16px}
+  .intro{grid-template-columns:1fr;gap:16px;padding:40px 0 16px}
+  .card,.card.wide,.cards.four .card{grid-column:span 12}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar-top">
+    <a class="brand" href="./index.html" style="padding:0;display:flex;align-items:center;gap:10px;font-weight:600"><i style="width:22px;height:22px;border-radius:6px;background:var(--acc);display:grid;place-items:center;color:var(--acc-ink);font:700 12px var(--mono);font-style:normal">K</i>Kestrel</a>
+    <span class="tag">Demos + projects</span>
+    <div class="sp"></div>
+    <a class="back" href="../index.html">Juri Moon ↗</a>
+  </header>
+
+  <section class="intro">
+    <h1>Quality work, run by <span>agents</span> and checked by people.</h1>
+    <p>A market search film with real companies, seven screens of Kestrel (an invented quality suite, fake data), and my earlier projects. Pick one.</p>
+  </section>
+
+  <div class="group"><h2>Featured</h2><span>a 60-second film, real companies</span></div>
+  <div class="cards">
+    <a class="card" href="market-search/index.html" style="grid-column:1/-1">
+      <div class="shot" style="aspect-ratio:21/8"><img src="thumbs/market-search.webp" width="960" height="600" alt="Client search film: an agent searches, fills a sheet of biotech sponsors and drafts outreach" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Client search</h3><span class="go">Play →</span></div><p>Grow your business.</p><span class="url">/project/market-search</span></div>
+    </a>
+    <a class="card" href="retail-trends/index.html" style="grid-column:1/-1">
+      <div class="shot" style="aspect-ratio:21/8"><img src="thumbs/retail-trends.webp" width="960" height="600" alt="Retailer trend search film: a research run on Google Trends and three agents, then why Target is losing shoppers and a boys' pitch for its buyer" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Retailer trend search</h3><span class="go">Play →</span></div><p>Why is Target losing shoppers?</p><span class="url">/project/retail-trends</span></div>
+    </a>
+  </div>
+
+  <div class="group"><h2>Documents</h2><span>what changed, and what must change</span></div>
+  <div class="cards">
+    <a class="card wide" href="doc-versions/index.html">
+      <div class="shot"><img src="thumbs/doc-versions.webp" width="720" height="450" alt="Redline diff between two versions of an SOP with a signature chain" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Doc versions</h3><span class="go">Open →</span></div><p>Git for documents. Every edit, every signature.</p><span class="url">/project/doc-versions</span></div>
+    </a>
+    <a class="card wide" href="regulation-advisor/index.html">
+      <div class="shot"><img src="thumbs/regulation-advisor.webp" width="720" height="450" alt="New guidance on the left, affected SOPs and a suggested edit on the right" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Regulation advisor</h3><span class="go">Open →</span></div><p>Paste a new rule. See which SOPs it breaks.</p><span class="url">/project/regulation-advisor</span></div>
+    </a>
+  </div>
+
+  <div class="group"><h2>Agents</h2><span>they do the legwork, you sign</span></div>
+  <div class="cards">
+    <a class="card" href="capa-agent/index.html">
+      <div class="shot"><img src="thumbs/capa-agent.webp" width="720" height="450" alt="Agent investigation timeline with tool calls and a proposed fix" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Issue investigator</h3><span class="go">Open →</span></div><p>An agent finds the root cause and drafts the fix.</p><span class="url">/project/capa-agent</span></div>
+    </a>
+    <a class="card" href="code-agent/index.html">
+      <div class="shot"><img src="thumbs/code-agent.webp" width="720" height="450" alt="Code change with diff, sandboxed tests and approvals" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Code agent</h3><span class="go">Open →</span></div><p>Ask in plain words. It codes, tests, waits for approval.</p><span class="url">/project/code-agent</span></div>
+    </a>
+  </div>
+
+  <div class="group"><h2>Imaging</h2><span>models flag, experts decide</span></div>
+  <div class="cards">
+    <a class="card wide" href="anomaly-detector/index.html">
+      <div class="shot"><img src="thumbs/anomaly-detector.webp" width="720" height="450" alt="Corneal cell mosaic with flagged abnormal cells and a review queue" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Cell anomalies</h3><span class="go">Open →</span></div><p>Flags unusual corneal cells for an expert to confirm.</p><span class="url">/project/anomaly-detector</span></div>
+    </a>
+    <a class="card wide" href="segmentation/index.html">
+      <div class="shot"><img src="thumbs/segmentation.webp" width="720" height="450" alt="Nerve cross-section with colored fascicle masks and Dice scores" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Segmentation</h3><span class="go">Open →</span></div><p>Traces nerve fibers in 3D scans, slice by slice.</p><span class="url">/project/segmentation</span></div>
+    </a>
+  </div>
+
+  <div class="group"><h2>Earlier work</h2><span>before Kestrel</span></div>
+  <div class="cards">
+    <a class="card" href="deviation-summarizer/index.html">
+      <div class="shot"><img src="thumbs/deviation-summarizer.webp" width="720" height="450" alt="Deviation Summarizer project page" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Deviation Summarizer</h3><span class="go">Open →</span></div><p>Scanned deviations in, FDA-ready summaries out.</p><span class="url">/project/deviation-summarizer</span></div>
+    </a>
+    <a class="card" href="nerve-segmentation/index.html">
+      <div class="shot"><img src="thumbs/nerve-segmentation.webp" width="720" height="450" alt="Nerve Segmentation project page" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Nerve Segmentation</h3><span class="go">Open →</span></div><p>Fine-tuned SAM. Published at ISBI 2025.</p><span class="url">/project/nerve-segmentation</span></div>
+    </a>
+    <a class="card" href="skin-trial/index.html">
+      <div class="shot"><img src="thumbs/skin-trial.webp" width="720" height="450" alt="Skin Efficacy Trial project page" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Skin Efficacy Trial</h3><span class="go">Open →</span></div><p>A 12-week trial, designed for registration.</p><span class="url">/project/skin-trial</span></div>
+    </a>
+    <a class="card" href="transcribe/index.html">
+      <div class="shot"><img src="thumbs/transcribe.webp" width="720" height="450" alt="Transcribe project page" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Transcribe</h3><span class="go">Open →</span></div><p>Calls become clean meeting notes, on my Mac.</p><span class="url">/project/transcribe</span></div>
+    </a>
+    <a class="card" href="planner/index.html">
+      <div class="shot"><img src="thumbs/planner.webp" width="720" height="450" alt="Planner + Miri project page" loading="lazy"></div>
+      <div class="meta"><div class="row"><h3>Planner + Miri</h3><span class="go">Open →</span></div><p>A planner whose assistant asks before it acts.</p><span class="url">/project/planner</span></div>
+    </a>
+  </div>
+
+  <footer>Designed and built by <a href="../index.html">Juri Moon</a>. Kestrel names, documents and numbers are invented; earlier work is real.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner + Miri · Juri Moon</title>
+<link rel="stylesheet" href="../kestrel.css">
+<style>
+/* page-only CSS here */
+.wrap{max-width:1100px;margin:0 auto;width:100%}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.steps{display:grid;gap:10px;list-style:none}
+.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px}
+.steps li span{font-size:12px;font-weight:600;color:var(--mute);padding-top:2px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+figure img{border-radius:var(--r2);border:1px solid var(--line);background:var(--bg2)}
+figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+.media{display:grid;gap:16px}
+.media.two{grid-template-columns:1fr 1fr}
+@media (max-width:860px){.cols,.media.two{grid-template-columns:1fr}}
+/* app previews (invented content) */
+.win{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;box-shadow:var(--shadow)}
+.win-h{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg2);font-size:12px;color:var(--mute)}
+.win-h i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.win-h .sp{flex:1}
+.win-b{padding:14px 16px;display:grid;gap:8px;font-size:13.5px}
+.ln{display:grid;grid-template-columns:62px 52px 1fr;gap:8px}
+.ln .who{font-size:11.5px;font-weight:600}
+.ln .who.me{color:var(--acc)}.ln .who.them{color:var(--ok)}
+.ln.live span:last-child{color:var(--mute)}
+.note h3{font-size:16px;margin-bottom:2px}
+.note h4{font-size:12px;color:var(--mute);margin:8px 0 2px}
+.note ul{padding-left:18px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px}
+.cal b{font-weight:600;color:var(--mute);text-align:center;font-size:11px}
+.cal span{min-height:46px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;color:var(--mute)}
+.cal span.today{background:var(--acc-soft);color:var(--ink);font-weight:600}
+.cal span em{display:block;font-style:normal;font-size:10.5px;color:var(--ink);background:var(--bg2);border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{padding:10px 12px;border-radius:var(--r2);background:var(--bg2)}
+.msg.miri{background:var(--acc-soft)}
+.msg small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.msg ol{padding-left:18px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="main">
+  <header class="top">
+    <a class="brand" href="../index.html" style="margin:0;padding:0"><i>J</i></a>
+    <div class="crumb"><a href="../index.html">Projects</a> / Earlier work / <b>Planner + Miri</b></div>
+    <div class="sp"></div>
+    <a class="btn ghost" href="../../index.html">Juri Moon</a>
+  </header>
+  <main class="page wrap">
+    <div class="tour"><b>Web + Android</b>A monthly planner on my phone; writing @miri in a note asks Claude on my Mac, and nothing runs until I tap Run.</div>
+    <div class="page-head">
+      <div><h1>Planner + Miri</h1><p class="ink2">A planner with an assistant that asks before it acts.</p></div>
+      <div class="sp"></div>
+      <span class="tag acc">Firebase</span> <span class="tag">Android</span> <span class="tag">Claude</span>
+    </div>
+    <div class="cols">
+      <div class="grid">
+        <div class="win"><div class="win-h"><span>December 2026</span><div class="sp"></div><span>Month · Week · Notes</span></div>
+          <div class="win-b"><div class="cal">
+            <b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b><b>Sun</b>
+            <span>14<em>Gym</em></span><span class="today">15<em>Audit prep</em><em>Call 10:00</em></span><span>16<em>SOP review</em></span><span>17</span><span>18<em>Send agenda</em></span><span>19</span><span>20<em>Trip</em></span>
+          </div></div></div>
+        <div class="win"><div class="win-h"><span>Notes · Audit prep</span></div>
+          <div class="win-b">
+            <div class="msg"><small>Me · 09:12</small>@miri run make a checklist file for next week's vendor audit in my projects folder</div>
+            <div class="msg miri"><small>Miri · 09:12 · plan, nothing run yet</small>I'll do this on your Mac:<ol><li>Read the audit notes from last month.</li><li>Create <code>audit-checklist.md</code> with 12 items.</li><li>Add a to-do for Friday.</li></ol>
+              <div class="row" style="margin-top:8px"><span class="btn pri">Run on Mac</span><span class="btn">Cancel</span></div></div>
+          </div></div>
+        <p class="mute" style="font-size:12px">Invented example.</p>
+      </div>
+      <div class="grid">
+        <section class="panel"><div class="panel-h">Summary</div><div class="panel-b"><ul class="steps">
+          <li><span>App</span>Monthly planner, web app and Android app, synced by Firebase.</li>
+          <li><span>Ask</span>@miri in any note gets an answer from Claude on my Mac.</li>
+          <li><span>Act</span>@miri run shows a plan first; it runs only after I tap Run.</li>
+          <li><span>Backup</span>A second Mac answers if the main one is down.</li>
+        </ul></div></section>
+        <section class="panel"><div class="panel-h">Numbers</div><div class="panel-b"><div class="stats">
+          <div class="stat"><b>1 tap</b><span>to approve a run</span></div>
+          <div class="stat"><b>2</b><span>Macs, main + backup</span></div>
+          <div class="stat"><b>0</b><span>pushes or deletes allowed</span></div>
+        </div></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../kestrel.js"></script>
+</body>
+</html>
