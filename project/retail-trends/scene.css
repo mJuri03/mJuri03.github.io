@@ -336,6 +336,7 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 /* the report and what follows it: one long page, scrolled to each section */
 .dv.rep{padding:0;display:grid;grid-template-columns:176px 1fr}
 .sv{position:relative;transition:transform 1.3s var(--ease)}
+.dv[data-d="ko"] .sv{transition-duration:.8s}
 .ss{padding:24px 28px 40px;border-bottom:8px solid var(--fill)}
 .rw{position:relative;overflow:hidden;min-width:0}
 .toc{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;background:#fff}

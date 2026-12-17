@@ -267,12 +267,8 @@ async function chEng() {
 async function chKor() {
   showDoc("ko", "boys-fashion-report_ko.html");
   await log("Read", "boys-fashion-report.html");
-  for (const [k] of SECS) {
-    const sec = goSec("ko", k);
-    await sleep(500);
-    await reveal($$(".x", sec), 45);
-    await sleep(1100);
-  }
+  $$('.dv[data-d="ko"] .x').forEach(e => on(e)); // already translated: show it whole, just scroll
+  for (const [k] of SECS) { goSec("ko", k); await sleep(1000); }
   await log("Write", "boys-fashion-report_ko.html · 한국어");
   on($(".st"), "done"); $(".stt").textContent = `Done · ${T.files.length} files`;
   await sleep(900);
@@ -292,7 +288,7 @@ const CH = [
   { k: "Trends", d: 5200, run: chTrends },
   { k: "Research", d: 5200, run: chResearch },
   { k: "Report · ENG", d: 22000, run: chEng },
-  { k: "Report · KOR", d: 13000, run: chKor },
+  { k: "Report · KOR", d: 7600, run: chKor },
   { k: "End", d: 5600, run: chEnd },
 ];
 
