@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Hub · try it yourself</title>
+<meta name="description" content="A clickable demo of a workflow monitoring dashboard for an imaging reading center: four projects, every visit checked against four systems, and an @agent that answers in threads.">
+<!-- Sample data only. Every study code, site, subject ID, name and date in this demo is invented. -->
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="app.css?v=4">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../../index.html">&larr; Projects</a>
+  <span class="crumb"><b>QMS</b><em>/</em>Study Hub</span>
+  <span class="demo">Demo · sample data</span>
+  <span class="flex"></span>
+  <span class="sync"><i class="ph ph-arrows-clockwise"></i><span>Portal checked 3 min ago</span></span>
+  <span class="me"><span class="av">RO</span><span class="mn">R. Okafor</span></span>
+</header>
+<div class="shell">
+  <nav class="side" aria-label="Modules">
+    <div class="mods">
+      <span class="mod"><i class="ph ph-house"></i>Home</span>
+      <span class="mod"><i class="ph ph-files"></i>Documents</span>
+      <span class="mod"><i class="ph ph-graduation-cap"></i>Training</span>
+      <span class="mod"><i class="ph ph-wrench"></i>CAPA</span>
+      <span class="mod"><i class="ph ph-desktop-tower"></i>Equipment</span>
+    </div>
+    <div class="sh-h"><i class="ph ph-binoculars"></i>Study Hub</div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-v="dash" role="tab"><i class="ph ph-squares-four"></i><span>Dashboard</span><b></b></button>
+      <button class="tab" data-v="work" role="tab"><i class="ph ph-list-checks"></i><span>My work</span><b></b></button>
+      <button class="tab" data-v="tracker" role="tab"><i class="ph ph-table"></i><span>Visit tracker</span><b></b></button>
+      <button class="tab" data-v="qc" role="tab"><i class="ph ph-flag"></i><span>QC flags</span><b></b></button>
+      <button class="tab" data-v="audit" role="tab"><i class="ph ph-clock-counter-clockwise"></i><span>Audit trail</span><b></b></button>
+    </div>
+    <div class="legend">
+      <div><i class="lg-d r"></i>Major check failed or overdue</div>
+      <div><i class="lg-d y"></i>Done, with a record to put right</div>
+      <div><i class="lg-d p"></i>Grading database disagrees with the set</div>
+    </div>
+  </nav>
+  <main id="main"></main>
+  <aside id="agent" aria-label="Threads with @agent">
+    <div class="ag-h"><b>Threads</b><span class="flex"></span><button class="btn ghost sm" id="newth"><i class="ph ph-plus"></i>New thread</button><button class="x" id="agclose" aria-label="Close threads"><i class="ph ph-x"></i></button></div>
+    <div class="thl" id="thl"></div>
+    <div class="thv">
+      <div class="tht" id="tht"></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="cmp">
+        <div class="sugg" id="sugg"></div>
+        <div class="mpop" id="mpop" hidden></div>
+        <div class="mbox"><input id="msg" autocomplete="off" placeholder="Message, or type @ to mention" aria-label="Message"><button id="sendm" aria-label="Send"><i class="ph ph-paper-plane-right"></i></button></div>
+      </div>
+    </div>
+  </aside>
+</div>
+<aside id="drawer" aria-label="Visit details" hidden></aside>
+<button id="fab"><i class="ph ph-sparkle"></i>@agent</button>
+<div id="story" aria-label="Story mode"></div>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=4"></script>
+</body>
+</html>

@@ -1,590 +1,438 @@
-/* Study Hub demo: four imaging projects on one dashboard, an @agent in threads, and a 5-scene story mode.
-   Each visit is checked against four sources (upload portal, file share, grading database, task log).
-   Steps R receive, D download, L load, G grade. Flags: red major or overdue, yellow minor, purple grading database disagrees.
-   Sample data only (data.js). */
+/* Study Hub autoplay film: one white app window on a graphite backdrop, a white headline per scene.
+   Engine and player from the Client search film: sleep() runs on a virtual clock that only pause stops, a jump bumps the
+   generation so old chapter chains never wake, and jumping to chapter N rebuilds the stage and runs the chapters before N
+   instantly (.ff turns transitions off). Below 760px wide (or under 500px tall) the stage is 390x760 with its own layout (.mob).
+   "Try it yourself" loads the interactive hub (app.html) inside the window. Sample data only. */
 (() => {
 const D = window.SH;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = $("#stage"), chap = $(".chap"), html = document.documentElement;
+let MOB = false, W = 1280, H = 760, S = 1;
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const strip = h => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&quot;/g, '"').trim();
-const MS = 864e5, MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const day = s => Date.parse(s + "T00:00:00Z");
-const iso = t => new Date(t).toISOString().slice(0, 10);
-const fmt = t => { const d = new Date(typeof t === "string" ? day(t) : t); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
-const TODAY = day(D.today);
-const hhmm = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-function wd(from) { // working days after `from`, up to today
-  let n = 0;
-  for (let t = day(from) + MS; t <= TODAY; t += MS) { const w = new Date(t).getUTCDay(); if (w && w < 6) n++; }
-  return n;
-}
-const PS = Object.keys(D.projects);
-const STEPS = [["R", "Receive"], ["D", "Download"], ["L", "Load"], ["G", "Grade"]];
-const SRC = [["portal", "Upload portal", "cloud-arrow-up"], ["share", "File share", "folder-simple"], ["db", "Grading database", "database"], ["log", "Task log", "list-checks"]];
-const ROLE = ["Coordinator", "Image tech", "Loader", "Grader"];
-const WINDOW = 14; // calendar days a visit may run past its due date before it counts as overdue
-const TASK = {
-  "Visit not received": "Ask the site for the visit",
-  "Upload not downloaded": "Download the upload",
-  "Downloaded, no submission folder": "Make the submission folder",
-  "Completed upload not loaded": "Load into the grading database",
-  "Loaded, waiting for grading": "Grade the visit",
-  "Pending site issue": "Chase the site's reply",
-  "Site letter to send": "Write to the site",
-  "Loaded, portal not set Completed": "Set the portal to Completed",
-};
-const MENTION = ["agent", D.me, ...D.people];
-const SUGG = ["@agent what should be done today?", "@agent why is Project B behind?", "@agent draft letters for missing images", "@agent summarize this week"];
+const CURSOR = c => `<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 3l13 7.2-5.6 1.3-2.6 5.3z" fill="${c}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+const ic = n => `<i class="ph ph-${n}" aria-hidden="true"></i>`;
 
-/* ---------- clock for animations: story mode can fast-forward or cancel ---------- */
-let gen = 0, FF = false;
-const STOP = { stop: 1 };
-const z = ms => FF ? Promise.resolve() : new Promise((r, j) => { const g = gen; setTimeout(() => g === gen ? r() : j(STOP), ms); });
-const quiet = p => p.catch(e => { if (e !== STOP) throw e; });
-
-/* ---------- state ---------- */
-let S = { view: "dash" }, mid = 0, tid = 0;
-function init() {
-  const vs = [];
-  for (const [proj, id, site, status, scr, done] of D.subjects) {
-    D.visits.forEach(([name, off], vi) => {
-      const due = day(scr) + off * MS, o = D.over[id + "|" + vi] || {};
-      const v = { proj, id, site, status, vi, name, due, key: id + "|" + vi, urgent: !!o.urgent, since: o.since, pending: o.pending, shareN: o.share,
-        flags: (o.flags || []).map(([kind, src, text, letter]) => ({ kind, src, text, letter })) };
-      if (status === "Screen only" && vi) v.state = "none";
-      else if (due > TODAY) v.state = "future";
-      else {
-        v.done = done[vi] ?? 0;
-        v.state = v.done ? "in" : TODAY - due > WINDOW * MS ? "overdue" : "expected";
-        v.date = v.done ? due : null;
-      }
-      vs.push(v);
-    });
-  }
-  const threads = D.threads.map(([title, ms]) => ({ id: ++tid, title, msgs: ms.map(([who, t, text]) => ({ id: ++mid, who, t, html: mention(text), mine: who === D.me })) }));
-  S = { vs, audit: D.audit.map(a => [...a]).sort((a, b) => b[0].localeCompare(a[0])), view: "dash", proj: "", open: null, from: null, f: { q: "", site: "", status: "", od: false }, role: 0, qk: "",
-    letter: null, threads, tid: threads[0].id, acted: new Set(), gw: Object.fromEntries(PS.map(p => [p, D.projects[p].gw])) };
-}
-const V = k => S.vs.find(v => v.key === k);
-const TH = id => S.threads.find(t => t.id === id);
-const due = v => v.state === "in" || v.state === "overdue" || v.state === "expected";
-const inScope = v => !S.proj || v.proj === S.proj;
-
-// what the visit waits on now, and how long it has waited
-function clock(v) {
-  if (v.state === "overdue") {
-    const cal = Math.round((TODAY - v.due) / MS);
-    return { rule: "Visit not received", lim: null, used: wd(iso(v.due)), cal, over: true, late: true, mgr: cal > 30, role: 0 };
-  }
-  if (v.state !== "in" || v.done >= 4) return null;
-  const since = v.since || iso(v.date + 2 * v.done * MS);
-  const used = wd(since), cal = Math.round((TODAY - day(since)) / MS);
-  const red = v.flags.find(f => f.kind === "red");
-  let rule, lim = null, role = v.done, now = false;
-  if (v.pending) { rule = "Pending site issue"; lim = 5; role = 0; }
-  else if (red && red.text.startsWith("Loaded")) { rule = "Loaded, portal not set Completed"; role = 0; now = true; }
-  else if (red) { rule = "Site letter to send"; role = 0; }
-  else if (v.done === 1) { rule = "Upload not downloaded"; lim = 1; }
-  else if (v.done === 2 && v.flags.some(f => f.src === "share")) { rule = "Downloaded, no submission folder"; lim = 1; role = 1; }
-  else if (v.done === 2) { rule = "Completed upload not loaded"; lim = 3; }
-  else rule = "Loaded, waiting for grading";
-  return { rule, lim, used, cal, since, now, over: now || (lim !== null && used > lim), late: used > 3, mgr: cal > 30, role };
-}
-function flags(v) {
-  const c = clock(v), out = [...v.flags];
-  if (c && v.state === "overdue") out.unshift({ kind: "red", src: "portal", text: `${c.cal} calendar days past due. No upload in the portal.`, letter: "Missing images" });
-  else if (c && c.over && !c.now) out.unshift({ kind: "red", src: "log", text: `Over the ${c.lim} working-day limit: ${c.rule.toLowerCase()}.` });
-  if (c && c.mgr) out.push({ kind: "red", src: "log", text: "Over 30 calendar days. Escalated to the manager." });
-  return out;
-}
-const worst = fs => ["red", "purple", "yellow"].find(k => fs.some(f => f.kind === k)) || "";
-const reason = c => (c.rule === "Visit not received" ? `${c.cal} d overdue` : c.now ? "flagged at once" : c.lim !== null ? `${c.used} wd used, limit ${c.lim}` : `${c.used} wd waiting`) + (c.mgr ? ", escalated to the manager" : "");
-const byRank = (a, b) => b.v.urgent - a.v.urgent || b.c.used - a.c.used; // urgent first, then the longest waiting
-const items = p => S.vs.filter(v => !p || v.proj === p).map(v => ({ v, c: clock(v) })).filter(x => x.c).sort(byRank);
-
-function metrics(p) {
-  const vs = S.vs.filter(v => v.proj === p && due(v)), m = { n: vs.length, prog: 0, over: 0, red: 0, yellow: 0, purple: 0 };
-  for (const v of vs) {
-    const c = clock(v), fs = flags(v);
-    if (v.state === "in" && v.done < 4) m.prog++;
-    if (c && c.over) m.over++;
-    for (const k of ["red", "yellow", "purple"]) if (fs.some(f => f.kind === k)) m[k]++;
-  }
-  return m;
-}
-function health(p) {
-  const vs = S.vs.filter(v => v.proj === p && (v.state === "in" || v.state === "overdue"));
-  const bad = vs.filter(v => { const c = clock(v); return !v.pending && (v.state === "overdue" || (c && c.over) || v.flags.some(f => f.kind === "red")); });
-  const watch = vs.filter(v => !bad.includes(v) && (v.pending || v.flags.length));
-  const st = bad.length ? "red" : watch.length ? "amber" : "green";
-  return { st, label: { red: "Behind", amber: "Watch", green: "On track" }[st], pct: Math.round((vs.length - bad.length - watch.length) / vs.length * 100), bad, watch };
-}
-
-/* ---------- bits ---------- */
-const pills = (n, big = "") => `<span class="rdlg${big}">${STEPS.map(([l], i) => `<i class="s${l}${i < n ? " f" : ""}">${l}</i>`).join("")}</span>`;
-const badges = fs => ["yellow", "purple"].filter(k => fs.some(f => f.kind === k)).map(k => `<em class="bd ${k}" title="${k === "yellow" ? "A record to put right" : "Grading database disagrees"}"></em>`).join("");
-const chip = (t, c = "") => `<span class="chip ${c}">${t}</span>`;
-const ptag = p => `<span class="pj">${p}</span>`;
-function clockBar(c) {
-  if (!c) return "";
-  if (c.rule === "Visit not received") return `<span class="clk"><span class="cb"><i style="--w:100%" class="r"></i></span><span class="mono r">${c.cal} d overdue</span></span>`;
-  if (c.now) return `<span class="clk"><span class="cb"><i style="--w:100%" class="r"></i></span><span class="mono r">flagged at once</span></span>`;
-  if (c.lim === null) return `<span class="clk"><span class="cb"><i style="--w:0%"></i></span><span class="mono">${c.used} wd waiting</span></span>`;
-  const w = Math.min(100, c.used / c.lim * 100);
-  return `<span class="clk"><span class="cb"><i style="--w:${Math.max(w, 6)}%" class="${c.over ? "r" : c.used === c.lim ? "a" : ""}"></i></span><span class="mono${c.over ? " r" : ""}">${c.used} wd · limit ${c.lim}</span></span>`;
-}
-const scope = () => `<div class="scope">${["", ...PS].map(p => `<button class="sp${S.proj === p ? " on" : ""}" data-proj="${p}">${p ? D.projects[p].name : "All projects"}</button>`).join("")}</div>`;
-const workRow = ({ v, c }, proj) => `<button class="wi${c.over ? " over" : ""}${S.open === v.key ? " open" : ""}" data-k="${v.key}">
-  <span class="wt">${v.urgent ? chip("Urgent", "u") : ""}${proj ? ptag(v.proj) : ""}<b class="mono">${v.id}</b><span>${v.name}</span><span class="mut">Site ${v.site}</span></span>
-  <span class="wd"><b>${TASK[c.rule]}</b><span>${c.rule}</span></span>
-  <span class="wp">${pills(v.done || 0)}${badges(flags(v))}</span>
-  ${clockBar(c)}
-  <span class="wc">${c.mgr ? chip("Manager", "m") : c.late ? chip("Late", "r") : ""}</span></button>`;
-
-/* ---------- views ---------- */
-function vDash() {
-  const n = S.vs.filter(due).length;
-  const att = items().filter(({ v, c }) => v.urgent || c.over || flags(v).length).slice(0, 8);
-  return `<div class="vh"><h1>Dashboard</h1><span class="sub">${PS.length} projects · ${n} visits due · today ${fmt(TODAY)}</span></div>
-    <div class="pcs">${PS.map(p => {
-      const P = D.projects[p], h = health(p), m = metrics(p);
-      return `<button class="pc ${h.st}" data-p="${p}"><span class="pt"><b>${P.name}</b><span class="hs ${h.st}">${h.label}</span></span>
-        <span class="pw2">${P.what}</span><span class="ps">${P.sites} · ${m.n} visits</span>
-        <span class="hb" title="${h.pct}% of open visits on track"><i style="--w:${Math.max(h.pct, 4)}%"></i></span>
-        <span class="pm2"><span><b>${m.prog}</b>in progress</span><span><b class="${m.over ? "r" : ""}">${m.over}</b>overdue</span><span><b>${S.gw[p]}</b>graded this week</span></span>
-        <span class="pf">${["red", "yellow", "purple"].map(k => `<span title="${k} flags"><i class="lg-d ${k[0]}"></i>${m[k]}</span>`).join("")}<span class="mut">flags</span></span></button>`;
-    }).join("")}</div>
-    <div class="vh h2"><h2>Needs attention</h2><span class="sub">All projects, urgent first</span></div>
-    <div class="wl">${att.map(x => workRow(x, true)).join("")}</div>`;
-}
-function vTracker() {
-  const subs = D.subjects.filter(s => !S.proj || s[0] === S.proj);
-  const sites = [...new Set(subs.map(s => s[2]))].sort(), sts = [...new Set(subs.map(s => s[3]))];
-  const head = D.visits.map(([n], vi) => {
-    const col = S.vs.filter(v => v.vi === vi && inScope(v)), g = col.filter(v => v.done === 4).length, od = col.filter(v => v.state === "overdue").length;
-    return `<th><b>${n}</b><span>${g} graded${od ? ` · <em class="r">${od} overdue</em>` : ""}</span></th>`;
-  }).join("");
-  return `<div class="vh"><h1>Visit tracker</h1><span class="sub">${subs.length} subjects</span><span class="flex"></span>
-    <span class="key">${pills(4)}<span>done</span><span class="rdlg"><i class="sR"></i></span><span>not yet</span></span></div>${scope()}
-    <div class="filters">
-      <input class="field" id="fq" placeholder="Subject ID" value="${esc(S.f.q)}" aria-label="Subject ID">
-      <select class="field" id="fsite" aria-label="Site"><option value="">All sites</option>${sites.map(s => `<option${S.f.site === s ? " selected" : ""}>${s}</option>`).join("")}</select>
-      <select class="field" id="fst" aria-label="Status"><option value="">Any status</option>${sts.map(s => `<option${S.f.status === s ? " selected" : ""}>${s}</option>`).join("")}</select>
-      <label class="chk"><input type="checkbox" id="fod"${S.f.od ? " checked" : ""}>Overdue only</label>
-      <span class="flex"></span><span class="cnt" id="tcnt"></span>
-    </div>
-    <div class="tw"><table class="tt"><thead><tr><th>Subject</th>${S.proj ? "" : "<th>Project</th>"}<th>Site</th><th>Status</th>${head}</tr></thead><tbody id="tb"></tbody></table></div>`;
-}
-function rows() {
-  const f = S.f, all = D.subjects.filter(s => !S.proj || s[0] === S.proj), subs = all.filter(([, id, site, st]) => {
-    if (f.q && !id.includes(f.q.trim())) return false;
-    if (f.site && site !== f.site) return false;
-    if (f.status && st !== f.status) return false;
-    if (f.od && !S.vs.some(v => v.id === id && (clock(v) || {}).over)) return false;
-    return true;
-  });
-  $("#tcnt").textContent = `${subs.length} of ${all.length} shown`;
-  $("#tb").innerHTML = subs.map(([p, id, site, st]) => `<tr><td class="mono sid">${id}</td>${S.proj ? "" : `<td>${ptag(p)}</td>`}<td class="mono">${site}</td><td><span class="dot ${st.replace(" ", "")}"></span>${st}</td>${S.vs.filter(v => v.id === id).map(cell).join("")}</tr>`).join("")
-    || `<tr><td colspan="8" class="empty">No subjects match these filters.</td></tr>`;
-}
-function cell(v) {
-  const on = S.open === v.key ? " open" : "";
-  if (v.state === "none") return `<td class="vc"><span class="na">-</span></td>`;
-  if (v.state === "future") return `<td class="vc"><span class="fut"><i class="ring"></i><span class="mono">${fmt(v.due)}</span></span></td>`;
-  if (v.state === "expected") return `<td class="vc"><button class="cell exp${on}" data-k="${v.key}"><i class="ring"></i><span>expected</span><span class="mono dt">due ${fmt(v.due)}</span></button></td>`;
-  const fs = flags(v), w = worst(fs);
-  if (v.state === "overdue") return `<td class="vc"><button class="cell od${on}" data-k="${v.key}"><b>${clock(v).cal} d overdue</b><span class="mono">due ${fmt(v.due)}</span></button></td>`;
-  return `<td class="vc"><button class="cell${w === "red" ? " red" : ""}${on}" data-k="${v.key}"><span class="pw">${pills(v.done)}${badges(fs)}</span><span class="mono dt">${fmt(v.date)}</span></button></td>`;
-}
-function vWork() {
-  const all = S.vs.filter(inScope).map(v => ({ v, c: clock(v) })).filter(x => x.c);
-  const mine = all.filter(x => x.c.role === S.role).sort(byRank);
-  return `<div class="vh"><h1>My work</h1><span class="sub">Urgent first, then the longest waiting</span></div>${scope()}
-    <div class="seg" role="tablist">${ROLE.map((r, i) => `<button class="sg${i === S.role ? " on" : ""}" data-role="${i}">${r}<b>${all.filter(x => x.c.role === i).length}</b></button>`).join("")}</div>
-    <div class="wl">${mine.map(x => workRow(x, !S.proj)).join("") || `<p class="empty">Nothing waiting for this role.</p>`}</div>
-    <p class="note"><i class="ph ph-info"></i>Limits in working days: upload not downloaded 1, download in progress 2, completed upload not loaded 3, no submission folder 1, pending site issue 5 per notice. Loaded but portal not Completed is flagged at once. Late after 3 working days. Over 30 calendar days goes to the manager.</p>`;
-}
-function vQC() {
-  const all = S.vs.filter(v => inScope(v) && (v.state === "in" || v.state === "overdue")).map(v => ({ v, fs: flags(v) })).filter(x => x.fs.length);
-  const ks = [["", "All"], ["red", "Red"], ["yellow", "Yellow"], ["purple", "Purple"]];
-  const has = (x, k) => !k || x.fs.some(f => f.kind === k);
-  const rank = { red: 0, purple: 1, yellow: 2 };
-  const list = all.filter(x => has(x, S.qk)).sort((a, b) => rank[worst(a.fs)] - rank[worst(b.fs)]);
-  const sn = k => SRC.find(s => s[0] === k);
-  return `<div class="vh"><h1>QC flags</h1><span class="sub">Visits where a check failed, across the 4 sources</span></div>${scope()}
-    <div class="seg">${ks.map(([k, n]) => `<button class="sg${S.qk === k ? " on" : ""}" data-qk="${k}">${k ? `<i class="lg-d ${k[0]}"></i>` : ""}${n}<b>${all.filter(x => has(x, k)).length}</b></button>`).join("")}</div>
-    <div class="ql">${list.map(({ v, fs }) => `<button class="qi${S.open === v.key ? " open" : ""}" data-k="${v.key}">
-      <span class="qv">${S.proj ? "" : ptag(v.proj)}<b class="mono">${v.id}</b><span>${v.name}</span><span class="mut">Site ${v.site}</span></span>
-      <span class="qfs">${fs.map(f => `<span class="qf"><i class="lg-d ${f.kind[0]}"></i><span>${esc(f.text)}</span><span class="src"><i class="ph ph-${sn(f.src)[2]}"></i>${sn(f.src)[1]}</span></span>`).join("")}</span>
-      <span class="wp">${pills(v.done || 0)}${badges(fs)}</span></button>`).join("") || `<p class="empty">No flags here.</p>`}</div>`;
-}
-function vAudit() {
-  return `<div class="vh"><h1>Audit trail</h1><span class="sub">Every step move and site letter, with who and when</span></div>
-    <div class="tw"><table class="at"><thead><tr><th>When</th><th>Who</th><th>Visit</th><th>Change</th><th>Note</th></tr></thead><tbody>
-    ${S.audit.map(a => `<tr class="${a.fresh ? "fresh" : ""}"><td class="mono">${a[0]}</td><td>${a[1]}</td><td><b class="mono">${a[2]}</b> ${a[3]}</td><td><span class="mv mono">${a[4]}</span></td><td class="mut">${esc(a[5]).replace("via @agent", '<span class="mc">via @agent</span>')}</td></tr>`).join("")}
-    </tbody></table></div>`;
-}
-
-/* ---------- visit drawer ---------- */
-function srcRow(v, [k, name, ic], fs) {
-  const n = v.done || 0, f = fs.find(x => x.src === k && (k !== "log" || x.kind !== "red" || !x.text.startsWith("Over")));
-  const val = {
-    portal: n ? (n >= 3 ? "Completed · 8 images" : "Received · 8 images") : v.state === "overdue" ? "No upload yet" : "Nothing yet",
-    share: n >= 2 ? "Study folder · 8 images" : v.shareN ? `Temp folder · ${v.shareN} images` : "Not downloaded",
-    db: n >= 3 ? `Loaded · 8 images · ${fmt(v.date)}` : "Not loaded",
-    log: n ? `${n} of 4 steps written · last ${STEPS[n - 1][0]}` : "No steps written",
-  }[k];
-  const live = { portal: n >= 1, share: n >= 2 || !!v.shareN, db: n >= 3, log: n >= 1 }[k];
-  const st = f ? `<span class="agr ${f.kind}">Disagrees</span>` : live ? `<span class="agr ok"><i class="ph ph-check"></i>Agrees</span>` : `<span class="agr no">Not yet</span>`;
-  return `<div class="sr${f ? " " + f.kind : ""}"><i class="ph ph-${ic} si"></i><div><b>${name}</b><span>${val}</span>${f ? `<em>${esc(f.text)}</em>` : ""}</div>${st}</div>`;
-}
-function drawer() {
-  const p = $("#drawer"), v = S.open && V(S.open);
-  document.body.classList.toggle("dr", !!v);
-  if (!v) { p.hidden = true; return; }
-  p.hidden = false;
-  const fs = flags(v), c = clock(v), n = v.done || 0;
-  const lt = S.letter && S.letter.k === v.key ? S.letter : null;
-  const def = (fs.find(f => f.letter) || {}).letter || "Missing images";
-  p.innerHTML = `<div class="ph-h"><div>${ptag(v.proj)}<b class="mono">${v.id}</b><span>${v.name}</span></div><button class="x" id="pclose" aria-label="Close"><i class="ph ph-x"></i></button></div>
-    <div class="pm"><span>${D.projects[v.proj].name}</span><span>Site <b class="mono">${v.site}</b></span><span>${v.status}</span><span>${v.date ? `Visit <b class="mono">${fmt(v.date)}</b>` : `Due <b class="mono">${fmt(v.due)}</b>`}</span></div>
-    ${S.from ? `<p class="via"><span class="mc">@agent</span>Opened from a thread. Actions here are logged via @agent.</p>` : ""}
-    <div class="steps">${STEPS.map(([l, nm], i) => `<div class="st${i < n ? " f" : ""}${i === n && n < 4 && v.state !== "future" ? " cur" : ""}"><i class="s${l}">${l}</i><span>${nm}</span></div>`).join("")}</div>
-    ${c ? `<div class="pc2${c.over ? " over" : ""}"><i class="ph ph-timer"></i><div><b>${c.rule}</b><span>${c.now ? "Flagged at once" : c.lim !== null ? `${c.used} working day${c.used === 1 ? "" : "s"} used, limit ${c.lim}` : c.rule === "Visit not received" ? `${c.cal} calendar days past due` : `${c.used} working days waiting`}${c.mgr ? " · escalated to the manager" : ""}</span></div></div>` : ""}
-    <h3>Why it is flagged</h3>
-    ${fs.length ? `<ul class="why">${fs.map(f => `<li><i class="lg-d ${f.kind[0]}"></i>${esc(f.text)}</li>`).join("")}</ul>` : `<p class="clear"><i class="ph ph-check-circle"></i>All 4 sources agree. Nothing to fix.</p>`}
-    <h3>The 4 sources</h3>
-    <div class="srcs">${SRC.map(s => srcRow(v, s, fs)).join("")}</div>
-    <div class="acts">
-      <select class="field" id="ltype" aria-label="Letter type">${Object.keys(D.letters).map(t => `<option${(lt ? lt.type : def) === t ? " selected" : ""}>${t}</option>`).join("")}</select>
-      <button class="btn ghost" id="dl"><i class="ph ph-envelope-simple"></i>Draft site letter</button>
-      <button class="btn pr" id="done"${n >= 4 || v.state === "future" ? " disabled" : ""}><i class="ph ph-check"></i>${n >= 4 ? "All steps done" : `Mark ${STEPS[n][1].toLowerCase()} done`}</button>
-    </div>
-    ${lt ? `<div class="letter"><div class="lh"><span>To: Site ${v.site} study coordinator</span><span>Re: ${lt.type} · <span class="mono">${v.id}</span> ${v.name}</span></div><pre>${esc(lt.text)}</pre>
-      <div class="lf">${lt.sent ? `<span class="sent"><i class="ph ph-check"></i>Sent and written to the audit trail</span>` : `<button class="btn pr sm" id="lsend"><i class="ph ph-paper-plane-tilt"></i>Mark letter sent</button>`}</div></div>` : ""}`;
-}
-function letterText(v, type) {
-  const f = flags(v).find(x => x.letter === type);
-  let body = D.letters[type].replace("{note}", f ? f.text.replace(/^Upload has [^.]+\. |^File share has [^.]+\. The portal lists \d+\. /, "") : "");
-  if (type === "Missing images" && v.state === "overdue") body = `We have no upload for this visit, due ${fmt(v.due)}. Please upload the images to the portal.`;
-  return `Dear Site ${v.site} team,\n\nSubject ${v.id}, ${v.name}${v.date ? `, visit of ${fmt(v.date)}` : ""}.\n\n${body}\n\nPlease reply within 5 working days.\n\n${D.me}\nImage coordinator, ${D.projects[v.proj].name}`;
-}
-
-/* ---------- actions ---------- */
-function log(v, change, note, who = D.me) { const a = [`${D.today} ${hhmm()}`, who, v.id, v.name, change, note]; a.fresh = true; S.audit.forEach(x => x.fresh = false); S.audit.unshift(a); }
-let toastT;
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
-const via = th => th ? " via @agent" : "";
-function markDone(v, th) {
-  const n = v.done || 0;
-  if (n >= 4) return;
-  v.done = n + 1; v.state = "in"; v.since = D.today; v.pending = null;
-  if (!v.date) v.date = TODAY;
-  if (n === 3) S.gw[v.proj]++;
-  const ch = `${n ? STEPS[n - 1][0] : "none"} → ${STEPS[n][0]}`;
-  log(v, ch, `${STEPS[n][1]} marked done in the hub${via(th)}`);
-  toast(`${v.id} ${v.name}: ${ch}. Written to the audit trail.`);
-  render();
-  if (th) quiet(post(th, [], [`<p>Done: ${vlink(v)} moved ${ch}. Written to the audit trail as ${D.me} via @agent.</p>`]));
-}
-function sendLetter(v, type, th) {
-  v.pending = D.today; v.since = D.today;
-  log(v, "Site letter", `${type} letter sent to Site ${v.site}${via(th)}`);
-  toast("Letter sent. Pending site issue: 5 working days.");
-  render();
-  if (th) quiet(post(th, [], [`<p>Letter sent to Site ${v.site} for ${vlink(v)}. The pending site issue clock started: 5 working days. Written to the audit trail via @agent.</p>`]));
-}
-function reupload(v) { // the site sends the missing images: the download completes and the share flag clears
-  v.flags = v.flags.filter(f => f.src !== "share"); v.shareN = null; v.pending = null;
-  v.done = Math.max(v.done, 2); v.since = D.today;
-  log(v, "R → D", "Re-upload received. 8 of 8 images on the file share", "Hub");
-  toast(`Site ${v.site} re-uploaded. ${v.id} now has 8 of 8 images.`);
-  render();
-}
-
-/* ---------- agent ---------- */
-const vlink = v => `<button class="vl" data-k="${v.key}">${v.id} ${v.name}</button>`;
-const abtn = (act, v, label, icon, type = "") => `<button class="btn sm ${act === "done" ? "pr" : "ghost"}" data-act="${act}" data-k="${v.key}" data-n="${v.done || 0}"${type ? ` data-type="${type}"` : ""}><i class="ph ph-${icon}"></i>${label}</button>`;
-function acts(v) {
-  const f = flags(v).find(x => x.letter && !v.pending), c = clock(v);
-  let h = "";
-  if (f) h += abtn("letter", v, "Draft site letter", "envelope-simple");
-  if (v.state === "in" && v.done < 4 && !f && !(c && (c.now || c.rule === "Pending site issue"))) h += abtn("done", v, `Mark ${STEPS[v.done][1].toLowerCase()} done`, "check");
-  return h ? `<div class="aa">${h}</div>` : "";
-}
-function stats(p) { const vs = S.vs.filter(v => due(v) && (!p || v.proj === p)); return { n: vs.length, f: vs.reduce((a, v) => a + flags(v).length, 0) }; }
-const readStep = p => { const s = stats(p); return `read ${p ? "Project " + p : PS.length + " projects"} · ${s.n} visits · ${s.f} flag${s.f === 1 ? "" : "s"}`; };
-const askChips = qs => `<div class="aa">${qs.map(q => `<button class="sugc" data-ask="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
-
-function aToday(p) {
-  const it = items(p), top = it.slice(0, 5);
-  return { steps: [readStep(p), `checked ${it.length} open working-day clocks`, "ranked urgent first, then longest waiting"],
-    blocks: [`<p>${top.length} things to do today${p ? " in Project " + p : ""}, most urgent first:</p>`,
-      ...top.map(({ v, c }, i) => `<div class="ai"><span class="n">${i + 1}</span><div><p>${vlink(v)} ${ptag(v.proj)} <b>${TASK[c.rule]}.</b> <span class="mut">${c.rule}, ${reason(c)}.</span></p>${acts(v)}</div></div>`),
-      it.length > 5 ? `<p class="mut">${it.length - 5} more are waiting in My work.</p>` : ""].filter(Boolean) };
-}
-function aWhy(p) {
-  p = p || PS.slice().sort((a, b) => health(b).bad.length - health(a).bad.length || S.gw[a] - S.gw[b])[0];
-  const h = health(p), others = PS.filter(x => x !== p), avg = Math.round(others.reduce((a, x) => a + S.gw[x], 0) / others.length);
-  const steps = [readStep(p), `compared with the other ${others.length} projects`];
-  if (h.st === "green") return { steps, blocks: [`<p><b>Project ${p}</b> is on track. Every open visit agrees across the 4 sources and no clock is over its limit. It graded ${S.gw[p]} visits this week.</p>`] };
-  return { steps, blocks: [
-    `<p><b>Project ${p}</b> is ${{ red: "behind", amber: "on watch" }[h.st]}. ${[h.bad.length && `${h.bad.length} visit${h.bad.length === 1 ? " needs" : "s need"} action`, h.watch.length && `${h.watch.length} ${h.watch.length === 1 ? "is" : "are"} on watch`].filter(Boolean).join(" and ")}. It graded ${S.gw[p]} visits this week, against ${avg} on average in the other projects.</p>`,
-    ...h.bad.map(v => { const c = clock(v), f = flags(v)[0]; return `<div class="ai"><span class="n">!</span><div><p>${vlink(v)} ${f ? esc(f.text) : ""} ${c ? `<span class="mut">${reason(c)}.</span>` : ""}</p>${acts(v)}</div></div>`; }),
-    h.bad.length ? `<p>Clear ${h.bad.length === 1 ? "this one" : "these"} and Project ${p} is back on track.</p>` : `<p>Nothing blocks it. The open site letters are what keeps it on watch.</p>`] };
-}
-function aLetters(p) {
-  const vs = S.vs.filter(v => (!p || v.proj === p) && !v.pending && flags(v).some(f => f.letter === "Missing images"));
-  return { steps: [readStep(p), `found ${vs.length} visits missing images`, "filled the Missing images letter for each"],
-    blocks: [`<p>${vs.length} visits are missing images. I drafted a letter for each. Check it, then mark it sent.</p>`,
-      ...vs.map((v, i) => `<div class="ai"><span class="n">${i + 1}</span><div><p>${vlink(v)} ${ptag(v.proj)} Site ${v.site}</p><details class="lt"><summary>Letter to Site ${v.site}</summary><pre>${esc(letterText(v, "Missing images"))}</pre></details><div class="aa">${abtn("sent", v, "Mark letter sent", "paper-plane-tilt", "Missing images")}</div></div></div>`)] };
-}
-function aWeek(p) {
-  const ps = p ? [p] : PS, moves = S.audit.filter(a => a[0] >= D.weekStart).length;
-  return { steps: [readStep(p), `read ${S.audit.length} audit trail rows`],
-    blocks: [`<p>Week of ${fmt(D.weekStart).replace(", 2031", "")} to ${fmt(TODAY)}:</p>`,
-      ...ps.map(x => { const m = metrics(x), h = health(x); return `<div class="ai"><span class="n">${x}</span><div><p><b>${D.projects[x].name}</b> <span class="hs ${h.st}">${h.label}</span> Graded ${S.gw[x]}, ${m.prog} in progress, ${m.over} over a limit. Flags: ${m.red} red, ${m.yellow} yellow, ${m.purple} purple.</p></div></div>`; }),
-      `<p class="mut">Audit trail: ${moves} step moves and letters this week.</p>`] };
-}
-function aFind(q, p) {
-  const ids = q.match(/\d{3}-\d{4}/g) || [], site = (q.match(/\b(117|214|308|412)\b/) || [])[1];
-  const kind = /purple|database|date/.test(q) ? "purple" : /yellow|folder|record/.test(q) ? "yellow" : /red|major|overdue|late|manager|escalat/.test(q) ? "red" : "";
-  if (!p && !site && !ids.length && !kind) return { steps: [readStep()], blocks: [`<p>I can answer about projects, sites, subjects and flags. Try one of these:</p>`, askChips(SUGG)] };
-  let vs = S.vs.filter(v => due(v) && (!p || v.proj === p) && (!site || v.site === site) && (!ids.length || ids.includes(v.id)));
-  if (!ids.length) vs = vs.filter(v => kind ? flags(v).some(f => f.kind === kind) : flags(v).length || clock(v));
-  const what = [p && "Project " + p, site && "Site " + site, ids.join(", "), kind && kind + " flags"].filter(Boolean).join(", ");
-  return { steps: [readStep(p), `matched ${what}`],
-    blocks: [`<p>${vs.length ? `${vs.length} visit${vs.length === 1 ? "" : "s"} for ${what}${vs.length > 6 ? ". The first 6:" : ":"}` : `Nothing open for ${what}. All 4 sources agree.`}</p>`,
-      ...vs.slice(0, 6).map(v => { const fs = flags(v), c = clock(v); return `<div class="ai"><span class="n">${v.proj}</span><div><p>${vlink(v)} Site ${v.site} ${pills(v.done || 0)} ${fs.length ? fs.map(f => `<span class="fl"><i class="lg-d ${f.kind[0]}"></i>${esc(f.text)}</span>`).join(" ") : c ? `<span class="mut">${c.rule}, ${reason(c)}.</span>` : `<span class="mut">All 4 sources agree.</span>`}</p>${acts(v)}</div></div>`; })] };
-}
-function answer(text) {
-  const q = text.toLowerCase().replace(/@agent/g, " ");
-  const p = ((q.match(/project\s+([abcd])\b/) || [])[1] || "").toUpperCase();
-  if (/today|should be done|to do|todo|priorit|next/.test(q)) return aToday(p);
-  if (/why|behind|slow|stuck/.test(q)) return aWhy(p);
-  if (/letter|missing images/.test(q)) return aLetters(p);
-  if (/summar|week|status|overview|how are/.test(q)) return aWeek(p);
-  return aFind(q, p);
-}
-
-function mention(text) {
-  return esc(text).replace(new RegExp("@(" + MENTION.map(m => m.replace(".", "\\.")).join("|") + ")", "g"), '<span class="mc">@$1</span>');
-}
-function msgHTML(m) {
-  const who = m.agent ? "Agent" : m.who, ini = who.replace(/[^A-Z]/g, "").slice(0, 2);
-  const body = m.blocks ? m.blocks.join("") : m.html;
-  return `<div class="m${m.agent ? " ai-m" : ""}" data-m="${m.id}"><div class="mh">${m.agent ? `<span class="av ag"><i class="ph ph-sparkle"></i></span>` : `<span class="av${m.mine ? " me2" : ""}">${ini}</span>`}<b>${esc(who)}</b><span class="mt">${m.t}</span></div>
-    ${m.steps && m.steps.length ? `<div class="stp">${m.steps.map(s => `<span><i class="ph ph-check"></i>${esc(s)}</span>`).join("")}</div>` : ""}
-    ${m.live && !body ? `<div class="dots"><i></i><i></i><i></i></div>` : ""}<div class="mb">${body}</div></div>`;
-}
-function fixActs(root) {
-  $$("[data-act]", root).forEach(b => {
-    if (!S.acted.has(`${b.dataset.act}|${b.dataset.k}|${b.dataset.n}`)) return;
-    b.disabled = true; b.innerHTML = `<i class="ph ph-check"></i>Done`;
-  });
-}
-function renderAgent() {
-  const th = TH(S.tid);
-  if (!$("#sugg").innerHTML) $("#sugg").innerHTML = SUGG.map(q => `<button class="sugc" data-ask="${esc(q)}">${esc(q)}</button>`).join("");
-  $("#thl").innerHTML = S.threads.map(t => { const l = t.msgs[t.msgs.length - 1]; return `<button class="thi${t.id === S.tid ? " on" : ""}" data-th="${t.id}"><span class="tt2"><b>${esc(t.title)}</b><span class="mt">${l ? l.t : ""}</span></span><span class="sn2">${l ? esc((l.agent ? "Agent: " : l.who + ": ") + strip(l.blocks ? l.blocks.join(" ") : l.html)) : "No messages yet"}</span></button>`; }).join("");
-  $("#tht").textContent = th.title;
-  $("#msgs").innerHTML = th.msgs.map(msgHTML).join("") || `<p class="empty2">Start the thread. Type <span class="mc">@agent</span> and a question, or pick one below.</p>`;
-  fixActs($("#msgs"));
-  $("#msgs").scrollTop = 1e6;
-}
-function upd(m) {
-  if (!TH(S.tid).msgs.includes(m)) return;
-  const el = $(`[data-m="${m.id}"]`);
-  if (!el) return;
-  el.outerHTML = msgHTML(m);
-  fixActs($(`[data-m="${m.id}"]`));
-  $("#msgs").scrollTop = 1e6;
-}
-async function post(thId, steps, blocks) { // the agent writes into a thread: steps first, then the answer streamed block by block
-  const th = TH(thId), m = { id: ++mid, agent: true, t: hhmm(), steps: [], blocks: [], live: true };
-  th.msgs.push(m); if (thId === S.tid) renderAgent(); else renderAgent();
-  try {
-    await z(400);
-    for (const s of steps) { m.steps.push(s); upd(m); await z(420); }
-    for (const b of blocks) {
-      const plain = strip(b), i0 = m.blocks.push("") - 1;
-      for (let i = 0; i < plain.length; i += 5) { m.blocks[i0] = `<p class="typing">${esc(plain.slice(0, i))}</p>`; upd(m); await z(14); }
-      m.blocks[i0] = b; upd(m);
+/* ---------- clock ---------- */
+const C = { now: 0, last: performance.now(), user: false, gen: 0, waiters: [], ff: false, ch: 0, chT: 0 };
+async function tick() {
+  const t = performance.now(), dt = Math.min(t - C.last, 1500); // throttled background tabs still advance in real time
+  C.last = t;
+  if (!C.user) {
+    const target = C.now + dt;
+    for (let guard = 0; guard < 500; guard++) { // resolve in due order, letting each chain schedule its next sleep
+      let w = null;
+      for (const x of C.waiters) if (x.due <= target && (!w || x.due < w.due)) w = x;
+      if (!w) break;
+      C.now = Math.max(C.now, w.due);
+      C.waiters.splice(C.waiters.indexOf(w), 1);
+      w.res();
+      for (let k = 0; k < 12; k++) await null;
     }
-  } finally { // stopped mid-way (story jump): finish the message at once
-    m.steps = steps; m.blocks = blocks; m.live = false; upd(m); renderAgent();
+    C.now = Math.max(C.now, target);
   }
+  const d = CH[C.ch].d, p = Math.min(1, (C.now - C.chT) / d);
+  $$(`.ln[data-i="${C.ch}"] b`).forEach(b => b.style.transform = `scaleX(${p})`);
+  setTimeout(tick, 16);
 }
-function send(text, thId = S.tid) {
-  text = text.trim();
-  if (!text) return Promise.resolve();
-  const th = TH(thId);
-  th.msgs.push({ id: ++mid, who: D.me, mine: true, t: hhmm(), html: mention(text) });
-  if (th.title === "New thread") { const t = text.replace(/@agent/gi, "").trim(); th.title = (t[0] || "").toUpperCase() + t.slice(1, 40) + (t.length > 40 ? "..." : ""); }
-  renderAgent();
-  if (!/@agent\b/i.test(text)) return Promise.resolve();
-  const r = answer(text);
-  return post(thId, r.steps, r.blocks);
+const sleep = ms => C.ff ? Promise.resolve() : new Promise(res => C.waiters.push({ due: C.now + ms / (C.sp || 1), res }));
+const on = (el, cls = "on", v = true) => el && el.classList.toggle(cls, v);
+async function type(el, text, ms = 22, chunk = 1) {
+  if (C.ff) { el.textContent = text; return; }
+  el.classList.add("caret");
+  for (let i = 0; i <= text.length; i += chunk) { el.textContent = text.slice(0, i); await sleep(ms); }
+  el.textContent = text;
+  el.classList.remove("caret");
 }
-function newThread(title = "New thread") { const t = { id: ++tid, title, msgs: [] }; S.threads.unshift(t); S.tid = t.id; renderAgent(); return t; }
-function pop() { // @mention autocomplete
-  const inp = $("#msg"), m = /@([\w. ]{0,14})$/.exec(inp.value.slice(0, inp.selectionStart)), box = $("#mpop");
-  const opts = m ? MENTION.filter(x => x.toLowerCase().startsWith(m[1].toLowerCase())) : [];
-  box.hidden = !opts.length;
-  box.innerHTML = opts.map((x, i) => `<button class="mo${i ? "" : " on"}" data-men="${esc(x)}">${x === "agent" ? `<span class="av ag"><i class="ph ph-sparkle"></i></span><b>@agent</b><span class="mut">answers from the hub's data</span>` : `<span class="av">${x.replace(/[^A-Z]/g, "")}</span><b>@${esc(x)}</b><span class="mut">mention only</span>`}</button>`).join("");
+async function count(el, to, ms) {
+  if (C.ff) { el.textContent = to; return; }
+  const n = Math.max(1, Math.round(ms / 40));
+  for (let i = 1; i <= n; i++) { el.textContent = Math.round(to * (1 - Math.pow(1 - i / n, 3))); await sleep(40); }
 }
-function pick(name) {
-  const inp = $("#msg"), pos = inp.selectionStart, before = inp.value.slice(0, pos).replace(/@([\w. ]{0,14})$/, "@" + name + " ");
-  inp.value = before + inp.value.slice(pos); inp.focus(); inp.selectionStart = inp.selectionEnd = before.length;
-  $("#mpop").hidden = true;
+function pos(el) { // stage-local box
+  const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  return { x: (r.left - s.left) / S, y: (r.top - s.top) / S, w: r.width / S, h: r.height / S };
 }
+async function moveCur(cur, x, y, ms = 900) {
+  cur.style.transitionDuration = ms + "ms, 400ms";
+  cur.style.transform = `translate(${x}px,${y}px)`;
+  await sleep(ms);
+}
+async function click(cur) {
+  on(cur, "down"); await sleep(130); on(cur, "down", false);
+  if (C.ff) return;
+  const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(cur.style.transform);
+  if (!m) return;
+  const r = document.createElement("i");
+  r.className = "rip";
+  r.style.left = (+m[1] + 4) + "px"; r.style.top = (+m[2] + 3) + "px";
+  stage.appendChild(r);
+  setTimeout(() => r.remove(), 700);
+}
+async function clickEl(el, dx = .5, dy = .5, ms = 800) {
+  const cur = $("#cur"), p = pos(el);
+  on(cur);
+  await moveCur(cur, p.x + p.w * dx, p.y + p.h * dy - 3, ms);
+  await click(cur);
+}
+const reveal = async (els, ms) => { for (const e of els) { on(e); await sleep(ms); } };
 
-/* ---------- render + events ---------- */
-const VIEWS = { dash: vDash, work: vWork, tracker: vTracker, qc: vQC, audit: vAudit };
-function render() {
-  $("#main").innerHTML = VIEWS[S.view]();
-  if (S.view === "tracker") rows();
-  $$(".tab").forEach(t => t.classList.toggle("on", t.dataset.v === S.view));
-  const b = { work: S.vs.filter(v => (clock(v) || {}).role === 0).length, qc: S.vs.filter(v => due(v) && flags(v).length).length, audit: S.audit.length };
-  $$(".tab").forEach(t => { t.querySelector("b").textContent = b[t.dataset.v] || ""; });
-  drawer();
-  renderAgent();
-}
-function go(v) { S.view = v; render(); $("#main").scrollTop = 0; }
-const sheet = on => document.body.classList.toggle("ag", on);
-
-document.addEventListener("click", e => {
-  if (e.isTrusted && S.story && !e.target.closest("#story")) exitStory();
-  const t = e.target.closest("button");
-  if (!t) return;
-  const v0 = t.dataset.k && V(t.dataset.k);
-  if (t.dataset.act) {
-    const th = S.tid;
-    S.acted.add(`${t.dataset.act}|${t.dataset.k}|${t.dataset.n}`); fixActs($("#msgs"));
-    if (t.dataset.act === "done") return markDone(v0, th);
-    if (t.dataset.act === "sent") return sendLetter(v0, t.dataset.type, th);
-    if (t.dataset.act === "letter") {
-      const type = (flags(v0).find(f => f.letter) || {}).letter || "Missing images";
-      return quiet(post(th, [`used the ${type} template`], [`<p>Draft for ${vlink(v0)}, to Site ${v0.site}:</p>`,
-        `<div class="lt"><pre>${esc(letterText(v0, type))}</pre><div class="aa">${abtn("sent", v0, "Mark letter sent", "paper-plane-tilt", type)}</div></div>`]));
-    }
-  }
-  if (t.dataset.ask) { return quiet(send(t.dataset.ask)); }
-  if (t.dataset.men) return pick(t.dataset.men);
-  if (t.dataset.th) { S.tid = +t.dataset.th; return renderAgent(); }
-  if (t.classList.contains("tab")) { if (t.dataset.v === "dash") S.proj = ""; return go(t.dataset.v); }
-  if (t.dataset.p) { S.proj = t.dataset.p; return go("tracker"); }
-  if (t.dataset.proj !== undefined) { S.proj = t.dataset.proj; S.f.site = ""; return render(); }
-  if (v0) { S.open = v0.key; S.from = t.closest("#agent") ? S.tid : null; if (S.from) sheet(false); return render(); }
-  if (t.dataset.role) { S.role = +t.dataset.role; return render(); }
-  if (t.dataset.qk !== undefined) { S.qk = t.dataset.qk; return render(); }
-  if (t.id === "newth") { newThread(); return $("#msg").focus(); }
-  if (t.id === "sendm") { const i = $("#msg"), x = i.value; i.value = ""; $("#mpop").hidden = true; return quiet(send(x)); }
-  if (t.id === "fab") return sheet(true);
-  if (t.id === "agclose") return sheet(false);
-  const v = S.open && V(S.open);
-  if (t.id === "pclose") { S.open = null; S.from = null; return render(); }
-  if (!v) return;
-  if (t.id === "dl") { const type = $("#ltype").value; S.letter = { k: v.key, type, text: letterText(v, type) }; drawer(); $(".letter").scrollIntoView({ block: "nearest" }); }
-  if (t.id === "lsend") { S.letter.sent = true; sendLetter(v, S.letter.type, S.from); }
-  if (t.id === "done") markDone(v, S.from);
-});
-document.addEventListener("input", e => {
-  const id = e.target.id, f = S.f;
-  if (id === "msg") return pop();
-  if (id === "fq") f.q = e.target.value;
-  else if (id === "fsite") f.site = e.target.value;
-  else if (id === "fst") f.status = e.target.value;
-  else if (id === "fod") f.od = e.target.checked;
-  else return;
-  rows();
-});
-document.addEventListener("keydown", e => {
-  if (e.target.id === "msg") {
-    const box = $("#mpop");
-    if (e.key === "Enter" && !box.hidden) { e.preventDefault(); return pick(box.querySelector(".mo").dataset.men); }
-    if (e.key === "Enter") { e.preventDefault(); return $("#sendm").click(); }
-    if (e.key === "Escape") return box.hidden = true;
-  }
-  if (e.key === "Escape" && S.open) { S.open = null; render(); }
-});
-
-/* ---------- story mode: 5 scenes that drive the real UI ---------- */
-const LOOP = window.self !== window.top || /[?&]preview/.test(location.search);
-const KEY = "308-0021|1";
-async function tap(el) { if (!el) return; if (!FF) { el.classList.add("tap"); await z(500); el.classList.remove("tap"); } el.click(); }
-async function typeIn(text) { const i = $("#msg"); i.value = ""; for (let k = 1; k <= text.length; k++) { i.value = text.slice(0, k); if (!FF && k <= 7) pop(); await z(42); } $("#mpop").hidden = true; }
-const hl = (sel, on = true) => { const el = $(sel); if (el) el.classList.toggle("hl", on); };
-const narrow = () => innerWidth < 760;
-const SC = [
-  { t: "Four projects, one screen.", run: async () => {
-    S.open = null; S.from = null; S.proj = ""; sheet(false); go("dash");
-    await z(700); hl('.pc[data-p="B"]'); await z(3600);
-  } },
-  { t: "Ask, don't dig.", run: async () => {
-    if (narrow()) sheet(true);
-    newThread(); await z(500);
-    await typeIn("@agent what should be done today?"); await z(300);
-    $("#msg").value = ""; await send("@agent what should be done today?"); await z(1600);
-  } },
-  { t: "Four systems, checked against each other.", run: async () => {
-    await tap($(`#msgs .vl[data-k="${KEY}"]`)); await z(700);
-    hl("#drawer .srcs"); await z(3800);
-  } },
-  { t: "One click from flag to letter.", run: async () => {
-    hl("#drawer .srcs", false);
-    $("#ltype").value = "Missing images"; await tap($("#dl")); await z(1800);
-    await tap($("#lsend")); await z(1600);
-    S.open = null; S.from = null; go("audit"); if (narrow()) sheet(true); await z(3000);
-  } },
-  { t: "Nothing slips.", run: async () => {
-    sheet(false); go("dash"); hl('.pc[data-p="B"]'); await z(900);
-    reupload(V(KEY)); hl('.pc[data-p="B"]'); await z(1800);
-    if (narrow()) sheet(true);
-    const th = newThread("Weekly summary"), r = aWeek();
-    await post(th.id, r.steps, r.blocks); await z(2600);
-  } },
+/* ---------- content (sample data, consistent with data.js) ---------- */
+const PROJ = [
+  { p: "A", what: "Corneal endothelium", prog: 4, over: 0, flags: 3, st: "watch", hp: 78 },
+  { p: "B", what: "Retina OCT", prog: 1, over: 0, flags: 1, st: "bad", hp: 92 },
+  { p: "C", what: "Fundus photography", prog: 1, over: 2, flags: 3, st: "watch", hp: 84 },
+  { p: "D", what: "Corneal topography", prog: 5, over: 1, flags: 4, st: "watch", hp: 70 },
 ];
-function storyBar() {
-  const el = $("#story"), i = S.scene;
-  el.classList.toggle("off", !S.story);
-  el.innerHTML = S.story
-    ? `<span class="sn">${i + 1}/${SC.length}</span><b class="sc">${SC[i].t}</b><span class="sd">${SC.map((_, j) => `<button class="${j === i ? "on" : j < i ? "past" : ""}" data-sc="${j}" aria-label="Scene ${j + 1}"></button>`).join("")}</span>
-       <button class="sb" id="sback" aria-label="Back"${i ? "" : " disabled"}><i class="ph ph-caret-left"></i></button><button class="sb" id="snext" aria-label="Next"><i class="ph ph-caret-right"></i></button><button class="se" id="sexit">Explore freely</button>`
-    : `<button class="se" id="sreplay"><i class="ph ph-play"></i>Replay story</button>`;
-}
-async function story(from = 0, still = false) {
-  const g = ++gen;
-  FF = true;
-  init(); S.story = true; S.scene = from; render();
-  try {
-    for (let i = 0; i < from; i++) { S.scene = i; await SC[i].run(); }
-    for (let i = from; i < SC.length; i++) {
-      S.scene = i; storyBar(); FF = still;
-      await SC[i].run();
-      FF = false;
-      if (still) return;
-      $$(".hl").forEach(x => x.classList.remove("hl"));
-    }
-    if (g !== gen) return;
-    if (LOOP) return story(0);
-    exitStory();
-  } catch (e) { if (e !== STOP) throw e; } finally { if (g === gen) FF = false; }
-}
-function exitStory() { gen++; FF = false; S.story = false; $$(".hl").forEach(x => x.classList.remove("hl")); storyBar(); }
-$("#story").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  e.stopPropagation();
-  if (b.dataset.sc) story(+b.dataset.sc);
-  if (b.id === "sback") story(Math.max(0, S.scene - 1));
-  if (b.id === "snext") S.scene + 1 < SC.length ? story(S.scene + 1) : exitStory();
-  if (b.id === "sexit") exitStory();
-  if (b.id === "sreplay") story(0);
-});
+const ST = { bad: "Behind", watch: "Watch", ok: "On track" };
+const ATT = [
+  ["308-0021", "Month 3", "B", "Write to Site 308", "6 of 8 images on the file share", "bad"],
+  ["214-0137", "Screening", "A", "Make the submission folder", "1 of 1 working day used", "warn"],
+  ["412-0020", "Screening", "D", "Chase the site's reply", "Letter sent yesterday", ""],
+  ["117-0042", "Screening", "A", "Download the upload", "1 of 1 working day used", "warn"],
+];
+const TODO = [
+  ["308-0021", "Month 3", "B", "Write to the site", "File share has 6 of 8 images", "Draft letter"],
+  ["412-0020", "Screening", "D", "Chase the site's reply", "Subject ID letter sent yesterday", ""],
+  ["214-0137", "Screening", "A", "Make the submission folder", "Limit 1 working day, due today", "Mark done"],
+  ["117-0042", "Screening", "A", "Download the upload", "Limit 1 working day, due today", "Mark done"],
+  ["117-0063", "Screening", "D", "Download the upload", "Arrived this morning", "Mark done"],
+];
+const SRCS = [
+  ["cloud-arrow-up", "Upload portal", "8 images", "Received Feb 26", "ok"],
+  ["folder-simple", "File share", "6 images", "Right eye nasal and superior missing", "bad"],
+  ["database", "Grading database", "Not loaded", "Waits for the full set", "no"],
+  ["list-checks", "Task log", "Receive written", "By the coordinator, Feb 26", "ok"],
+];
+const LETTER = "Dear Site 308 team,\n\nSubject 308-0021, Month 3, visit of Feb 24, 2031. We received 8 images in the portal, but only 6 reached us intact. The right eye nasal and superior images are missing.\n\nPlease upload them again within 5 working days.\n\nR. Okafor, image coordinator";
+const TRACE = [
+  ["09:00:02", "portal.fetch", "Project B, Site 308", "12 uploads", ""],
+  ["09:00:03", "sql.query", "grading database, read-only", "62 visits", ""],
+  ["09:00:05", "fs.list", "share B/308-0021/Month 3", "6 files", ""],
+  ["09:00:05", "check.compare", "portal 8 vs share 6", "FAIL, red flag", "bad"],
+  ["09:00:06", "write.letter", "Missing images, Site 308", "waits for a human", "wait"],
+  ["09:00:07", "thread.post", "What should be done today?", "posted", ""],
+];
 
-document.body.insertAdjacentHTML("beforeend", `<div id="toast" role="status"></div>`);
-const h = new URLSearchParams(location.hash.slice(1));
-if (h.has("explore")) { init(); render(); storyBar(); }
-else story(h.has("scene") ? Math.min(SC.length, Math.max(1, +h.get("scene"))) - 1 : 0, h.has("still"));
+/* ---------- build ---------- */
+const pills = n => `<span class="rdlg">${["R", "D", "L", "G"].map((l, i) => `<i class="s${l}${i < n ? " f" : ""}">${l}</i>`).join("")}</span>`;
+function build() {
+  stage.innerHTML = `
+  <div class="cap"><h2 id="ch2"></h2><p id="csub"></p></div>
+  <section class="win" id="win">
+    <div class="wbar"><span class="wlogo">${ic("binoculars")}</span><b>Study Hub</b><span class="wcrumb" id="crumb"></span><span class="flex"></span><span class="wtag">Sample data</span><button class="wx" id="wback" tabindex="-1">${ic("arrow-left")}Back to the film</button></div>
+    <div class="wbody">
+
+      <div class="wv" data-v="dash">
+        <div class="pcs">${PROJ.map(x => `<div class="pc x ${x.st}" data-p="${x.p}">
+          <div class="pt"><b>Project ${x.p}</b><span class="hs">${ST[x.st]}</span></div>
+          <span class="pw">${x.what}</span>
+          <span class="hb"><i style="--w:${x.hp}%"></i></span>
+          <div class="pn"><span><b data-to="${x.prog}">0</b>in progress</span><span><b data-to="${x.over}" class="${x.over ? "r" : ""}">0</b>overdue</span><span><b data-to="${x.flags}">0</b>flags</span></div>
+        </div>`).join("")}</div>
+        <div class="att"><h3 class="x">Needs attention</h3>${ATT.map(([id, v, p, t, why, k]) => `<div class="ar x ${k}"><span class="pj">${p}</span><b class="mono">${id}</b><span class="mut">${v}</span><span class="at">${t}</span><span class="aw">${why}</span></div>`).join("")}</div>
+      </div>
+
+      <div class="wv" data-v="thread">
+        <aside class="tl">
+          <h3>Threads</h3>
+          <div class="ti new"><b>What should be done today?</b><span>Agent: 5 things, most urgent first</span></div>
+          <div class="ti"><b>Site 308 missing images</b><span>T. Nguyen: the set on the share has 6</span></div>
+          <div class="ti"><b>Project D escalations</b><span>R. Okafor: calling them this morning</span></div>
+          <div class="ti"><b>Load queue</b><span>P. Mendes: two screenings wait on folders</span></div>
+        </aside>
+        <div class="tv">
+          <div class="msgs">
+            <div class="m me x"><span class="av">RO</span><div><div class="mh"><b>R. Okafor</b><span>09:01</span></div><p><span class="mc">@agent</span> what should be done today?</p></div></div>
+            <div class="m ai x"><span class="av ag">${ic("sparkle")}</span><div class="mm"><div class="mh"><b>Agent</b><span>09:01</span></div>
+              <div class="stp">${["read 4 projects, 62 visits, 14 flags", "checked 13 working-day clocks", "ranked urgent first, then longest waiting"].map(s => `<span class="x">${ic("check")}${s}</span>`).join("")}</div>
+              <p class="x">5 things to do today, most urgent first:</p>
+              <div class="todo">${TODO.map(([id, v, p, t, why, b], i) => `<div class="tr x"><span class="n">${i + 1}</span><span class="vl mono">${id} ${v}</span><span class="pj">${p}</span><span class="tt"><b>${t}</b><span>${why}</span></span>${b ? `<span class="btn ${b === "Mark done" ? "" : "pri"}">${b}</span>` : "<span></span>"}</div>`).join("")}</div>
+            </div></div>
+          </div>
+          <div class="cmp"><span class="cin"><span class="chipm">@agent</span><span class="qt"></span></span><span class="send">${ic("paper-plane-right")}</span></div>
+        </div>
+      </div>
+
+      <div class="wv" data-v="visit">
+        <div class="vh"><div><b class="mono">308-0021</b><span>Month 3</span></div><p>Project B, Site 308, visit of Feb 24, 2031</p></div>
+        <div class="steps">${["Receive", "Download", "Load", "Grade"].map((s, i) => `<div class="st${i ? "" : " f"}${i === 1 ? " nx" : ""}"><i class="s${s[0]}">${s[0]}</i>${s}</div>`).join("")}</div>
+        <div class="srcs">${SRCS.map(([icn, n, val, det, k]) => `<div class="sr ${k}"><span class="si">${ic(icn)}</span><div><span class="sn">${n}</span><b>${val}</b><span class="sd">${det}</span></div><span class="ag"><span class="spin"></span><span class="agt">${{ ok: "Agrees", bad: "Disagrees", no: "Not yet" }[k]}</span></span></div>`).join("")}</div>
+        <div class="flag">${ic("warning-circle")}<span><b>Major check failed.</b> The file share has 6 of the 8 images the portal lists.</span></div>
+      </div>
+
+      <div class="wv" data-v="letter">
+        <div class="lt">
+          <div class="lth"><span>To: Site 308 study coordinator</span><span>Re: Missing images, 308-0021 Month 3</span></div>
+          <pre id="ltx"></pre>
+          <div class="ltf"><span class="btn" id="bdraft">${ic("envelope-simple")}Draft site letter</span><span class="btn pri" id="bsend">${ic("paper-plane-tilt")}Mark letter sent</span><span class="hint">Nothing leaves until a person marks it sent.</span></div>
+        </div>
+        <div class="side">
+          <div class="card ck x"><span class="cl">Pending site issue</span><b id="ckn">Not started</b><span class="hb"><i style="--w:4%"></i></span></div>
+          <div class="card au"><span class="cl">Audit trail</span>
+            <div class="arow new"><span class="mono">09:04</span><span>Letter sent, Site 308</span><span class="via">via @agent</span></div>
+            <div class="arow"><span class="mono">08:40</span><span>214-0098 R to D</span><span></span></div>
+            <div class="arow"><span class="mono">08:12</span><span>117-0042 received</span><span></span></div>
+          </div>
+          <div class="card cf x"><span class="av ag">${ic("sparkle")}</span><p>Letter sent to Site 308 for <span class="mono">308-0021</span>. The 5 working-day clock started.</p></div>
+        </div>
+      </div>
+
+      <div class="wv" data-v="slip">
+        <div class="pcs small">${PROJ.map(x => `<div class="pc ${x.st}" data-p="${x.p}"><div class="pt"><b>Project ${x.p}</b><span class="hs">${ST[x.st]}</span></div><span class="pw">${x.what}</span><span class="hb"><i style="--w:${x.hp}%"></i></span></div>`).join("")}</div>
+        <div class="fix"><b class="mono">308-0021</b><span>Month 3</span><span class="pw2" id="fixp">${pills(1)}</span><span id="fixt">Waiting for the site</span></div>
+        <div class="sum x"><div class="mh"><span class="av ag">${ic("sparkle")}</span><b>Weekly summary</b><span>Agent, Friday 17:00</span></div>
+          ${[["A", "Graded 6. Two folders to make."], ["B", "Back on track. The re-upload closed the gap."], ["C", "Two site letters out, both inside 5 days."], ["D", "One escalation with the manager."]].map(([p, t]) => `<p class="x"><span class="pj">${p}</span>${t}</p>`).join("")}</div>
+      </div>
+
+      <div class="wv" data-v="back">
+        <div class="map">
+          <div class="col x"><h4>Sources</h4>${[["cloud-arrow-up", "Upload portal"], ["folder-simple", "File share, about 10 TB"], ["database", "Grading database"], ["list-checks", "Task log"]].map(([i, t]) => `<span class="nd">${ic(i)}${t}</span>`).join("")}</div>
+          <span class="arw x">${ic("arrow-right")}</span>
+          <div class="col x"><h4>Scheduler</h4><span class="nd big">${ic("clock-clockwise")}Every 5 to 10 min</span></div>
+          <span class="arw x">${ic("arrow-right")}</span>
+          <div class="col x"><h4>Agents</h4>${[["magnifying-glass", "Reader"], ["scales", "Checker"], ["pen-nib", "Writer"]].map(([i, t]) => `<span class="nd ag2">${ic(i)}${t}</span>`).join("")}</div>
+          <span class="arw x">${ic("arrow-right")}</span>
+          <div class="col x"><h4>Outputs</h4>${[["flag", "Flags"], ["envelope-simple", "Letters"], ["file-text", "Reports"], ["chats", "Threads"]].map(([i, t]) => `<span class="nd">${ic(i)}${t}</span>`).join("")}</div>
+        </div>
+        <div class="low">
+          <div class="trace"><h4>Live trace</h4>${TRACE.map(([t, tool, arg, res, k]) => `<div class="tl2 ${k}"><span class="tm">${t}</span><b>${tool}</b><span class="ta">${arg}</span><span class="tres">${res}</span></div>`).join("")}</div>
+          <div class="lanes"><h4>Threads in parallel</h4>${["A", "B", "C", "D"].map((p, i) => `<div class="lane"><span class="pj">${p}</span><span class="lt2"><i class="seg1" style="--d:${i * 6}%"></i><i class="seg2" style="--d:${30 + i * 4}%"></i><i class="seg3${p === "B" ? " bad" : ""}" style="--d:${56 + i * 3}%"></i></span></div>`).join("")}<div class="lgd"><span><i class="k1"></i>read</span><span><i class="k2"></i>check</span><span><i class="k3"></i>write</span></div></div>
+        </div>
+        <div class="guard x">${[["lock-simple", "Read-only database account"], ["hand", "A person approves before anything is sent"], ["clock-counter-clockwise", "Every step audit-logged"], ["cpu", "Local models only"]].map(([i, t]) => `<span>${ic(i)}${t}</span>`).join("")}</div>
+      </div>
+
+      <div class="wv" data-v="try"><iframe id="app" title="Study Hub, interactive" tabindex="-1"></iframe></div>
+    </div>
+  </section>
+  <section id="end"><div class="inner">
+    <h2 class="x">Problems caught before data reaches the sponsor.</h2>
+    <div class="recap x"><div><b>4</b><span>sources checked per visit</span></div><div><b>5 to 10 min</b><span>to see a new upload</span></div><div><b>6</b><span>working-day limits</span></div><div><b>1 click</b><span>from flag to site letter</span></div></div>
+    <div class="ebtns x"><button class="eb" id="replay2">Replay</button><button class="eb pri" id="try">Try it yourself</button><a class="eb ghost" href="../index.html">More projects</a></div>
+  </div></section>
+  <div class="cur" id="cur">${CURSOR("#18181B")}</div>`;
+  $("#replay2").onclick = () => { setUser(false); play(0); };
+  $("#try").onclick = tryIt;
+  $("#wback").onclick = () => { stage.classList.remove("trying"); setUser(false); play(0); };
+}
+
+/* ---------- helpers ---------- */
+const CAPS = [
+  ["Four projects, one screen.", "Every visit, every site, one health bar per project."],
+  ["Ask, don't dig.", "The agent reads all four projects and ranks today's work."],
+  ["Four systems, checked against each other.", "Portal, file share, grading database and task log must agree."],
+  ["One click from flag to letter.", "The draft is ready. A person sends it."],
+  ["Nothing slips.", "The site re-uploads, the flag clears, the project goes green."],
+  ["Behind the screen.", "A scheduler, three agents, and a trace of every step."],
+];
+async function setCap(i) {
+  const h = $("#ch2"), p = $("#csub"), c = $(".cap");
+  if (!C.ff) { on(c, "on", false); await sleep(260); }
+  h.textContent = CAPS[i][0]; p.textContent = CAPS[i][1];
+  on(c);
+}
+function view(v, crumb) {
+  $$(".wv").forEach(x => on(x, "on", x.dataset.v === v));
+  $("#crumb").textContent = crumb;
+  on($("#win"));
+}
+
+/* ---------- chapters ---------- */
+async function chDash() {
+  await setCap(0);
+  view("dash", "Dashboard");
+  await sleep(300);
+  const cards = $$('.wv[data-v="dash"] .pc');
+  for (const c of cards) { on(c); $$("b[data-to]", c).forEach(b => count(b, +b.dataset.to, 700)); await sleep(140); }
+  await sleep(500);
+  on($('.wv[data-v="dash"] .pc[data-p="B"]'), "hl");
+  await sleep(400);
+  await reveal($$('.wv[data-v="dash"] .att .x'), 180);
+  await sleep(2300);
+}
+async function chAsk() {
+  await setCap(1);
+  view("thread", "Threads");
+  const w = $('.wv[data-v="thread"]'), qt = $(".qt", w);
+  await sleep(400);
+  on($(".cmp", w), "typing");
+  await type(qt, "what should be done today?", 32, 2);
+  await sleep(250);
+  on($(".send", w), "down"); await sleep(140); on($(".send", w), "down", false);
+  qt.textContent = ""; on($(".cmp", w), "typing", false);
+  on($(".m.me", w)); on($(".ti.new", w));
+  await sleep(450);
+  on($(".m.ai", w));
+  await reveal($$(".stp .x", w), 320);
+  on($(".mm > p.x", w));
+  await reveal($$(".todo .tr", w), 230);
+  await sleep(1300);
+}
+async function chCheck() {
+  await setCap(2);
+  const link = $('.wv[data-v="thread"] .todo .tr .vl');
+  if (!MOB) await clickEl(link, .3, .55, 700); else await sleep(400);
+  on($("#cur"), "on", false);
+  view("visit", "308-0021 Month 3");
+  const w = $('.wv[data-v="visit"]');
+  await sleep(500);
+  $$(".sr", w).forEach(s => on(s, "run"));
+  await sleep(500);
+  for (const s of $$(".sr", w)) { on(s, "run", false); on(s, "done"); await sleep(380); }
+  await sleep(250);
+  on($(".flag", w));
+  await sleep(1900);
+}
+async function chLetter() {
+  await setCap(3);
+  view("letter", "Site letter");
+  const w = $('.wv[data-v="letter"]');
+  await sleep(300);
+  if (!MOB) await clickEl($("#bdraft"), .5, .5, 600);
+  on($("#bdraft"), "pressed");
+  await type($("#ltx"), LETTER, 8, 4);
+  await sleep(300);
+  if (!MOB) await clickEl($("#bsend"), .5, .5, 600);
+  on($("#bsend"), "pressed"); $("#bsend").innerHTML = `${ic("check")}Sent`;
+  on($("#cur"), "on", false);
+  on($(".ck", w)); $("#ckn").textContent = "Day 0 of 5 working days";
+  await sleep(350);
+  on($(".arow.new", w));
+  await sleep(450);
+  on($(".cf", w));
+  await sleep(1300);
+}
+async function chSlip() {
+  await setCap(4);
+  view("slip", "Dashboard");
+  const w = $('.wv[data-v="slip"]'), b = $('.pc[data-p="B"]', w);
+  on(b, "hl");
+  await sleep(700);
+  on($(".fix", w), "on");
+  await sleep(500);
+  $("#fixp").innerHTML = pills(2); $("#fixt").textContent = "Re-upload in. 8 of 8 images on the share.";
+  on($(".fix", w), "good");
+  await sleep(500);
+  b.classList.remove("bad"); b.classList.add("ok"); $(".hs", b).textContent = ST.ok; $(".hb i", b).style.setProperty("--w", "100%");
+  await sleep(700);
+  on($(".sum", w));
+  await reveal($$(".sum p.x", w), 260);
+  await sleep(1400);
+}
+async function chBack() {
+  await setCap(5);
+  view("back", "Behind the screen");
+  const w = $('.wv[data-v="back"]');
+  await sleep(250);
+  await reveal($$(".map .x", w), 150);
+  on($(".low", w));
+  for (const l of $$(".tl2", w)) { on(l); await sleep(330); }
+  on($(".lanes", w), "run");
+  await sleep(300);
+  on($(".guard", w));
+  await sleep(1500);
+}
+async function chEnd() {
+  on($(".cap"), "on", false); on($("#win"), "out");
+  await sleep(450);
+  on($("#end"));
+  await reveal($$("#end .x"), C.ff ? 0 : 280);
+  await sleep(4200);
+}
+function tryIt() { // stop the film and open the interactive hub inside the window
+  C.gen++; C.waiters = []; setUser(true);
+  on($("#end"), "on", false); on($(".cap"), "on", false);
+  stage.classList.add("trying");
+  const f = $("#app");
+  if (!f.src) f.src = "app.html#explore";
+  view("try", "Try it yourself");
+  on($("#win"), "out", false);
+}
+
+const CH = [
+  { k: "Four projects", d: 5200, run: chDash },
+  { k: "Ask, don't dig", d: 5400, run: chAsk },
+  { k: "Four systems", d: 5000, run: chCheck },
+  { k: "Flag to letter", d: 5400, run: chLetter },
+  { k: "Nothing slips", d: 5000, run: chSlip },
+  { k: "Behind the screen", d: 5000, run: chBack },
+  { k: "End", d: 5600, run: chEnd },
+];
+
+/* ---------- player ---------- */
+function setCh(i) {
+  C.ch = i; C.chT = C.now; C.sp = CH[i].sp || 1;
+  $$(".seg").forEach((s, j) => { s.classList.toggle("is-cur", j === i); s.classList.toggle("done", j < i); });
+  $$(".ln").forEach(l => { const j = +l.dataset.i; on(l, "done", j < i); if (j !== i) l.querySelector("b").style.transform = ""; });
+  $(".mlab span").textContent = `${String(i + 1).padStart(2, "0")} / ${CH.length}  ${CH[i].k}`;
+}
+async function play(from, still = false) {
+  const g = ++C.gen;
+  C.waiters = [];
+  stage.classList.add("ff");
+  stage.classList.remove("trying");
+  C.ff = true;
+  build();
+  for (let i = 0; i < (still ? from + 1 : from); i++) { setCh(i); await CH[i].run(); }
+  if (still) { setCh(from); C.ff = false; return; }
+  C.ff = false;
+  void stage.offsetWidth;
+  stage.classList.remove("ff");
+  for (let i = from; i < CH.length; i++) {
+    if (g !== C.gen) return;
+    setCh(i);
+    await CH[i].run();
+  }
+  if (g !== C.gen) return;
+  on($("#end"), "on", false);
+  await sleep(900);
+  if (g === C.gen) play(0);
+}
+
+function layout() {
+  const mob = innerWidth < 760 || innerHeight < 500;
+  const changed = mob !== MOB;
+  MOB = mob; W = MOB ? 390 : 1280; H = 760;
+  html.classList.toggle("mob", MOB); document.body.classList.toggle("mob", MOB);
+  stage.style.width = W + "px"; stage.style.height = H + "px";
+  if (MOB) {
+    S = Math.min(innerWidth / W, 1.3, Math.max((innerHeight - 108) / H, .92)); // fit the phone height, but never shrink text below ~92%
+    $(".view").style.setProperty("--vh", Math.ceil(H * S) + "px");
+    stage.style.transform = `translateX(-50%) scale(${S})`;
+  } else {
+    const v = $(".view").getBoundingClientRect();
+    S = Math.min((v.width - 24) / W, (v.height - 8) / H);
+    stage.style.transform = `translate(-50%,-50%) scale(${S})`;
+  }
+  return changed;
+}
+addEventListener("resize", () => { if (layout() && C.gen && !stage.classList.contains("trying")) play(C.ch); });
+
+function setUser(p) {
+  C.user = p;
+  chap.classList.toggle("is-paused", p);
+  stage.classList.toggle("paused", p);
+}
+const jump = i => { setUser(false); play((i + CH.length) % CH.length); };
+$(".segs").innerHTML = CH.map((c, i) => `<button class="seg" aria-label="Chapter ${i + 1}: ${c.k}"><span class="ln" data-i="${i}"><b></b></span><span class="lb"><span>${c.k}</span></span></button>`).join("");
+$(".mdots").innerHTML = CH.map((_, i) => `<span class="ln" data-i="${i}"><b></b></span>`).join("");
+$$(".seg").forEach((s, i) => s.onclick = () => jump(i));
+$("#pp").onclick = () => setUser(!C.user);
+$("#rp").onclick = () => jump(0);
+$("#pv").onclick = () => jump(C.ch - 1);
+$("#nx").onclick = () => jump(C.ch + 1);
+addEventListener("keydown", e => { if (e.key === " " && e.target === document.body) { e.preventDefault(); $("#pp").click(); } });
+
+layout();
+tick();
+const fromHash = () => {
+  if (/try/.test(location.hash)) { play(CH.length - 1, true).then(tryIt); return; }
+  const h = /chapter=(\d+)/.exec(location.hash);
+  const n = h ? Math.min(CH.length, Math.max(1, +h[1])) - 1 : 0, still = /still/.test(location.hash);
+  play(n, still);
+  setUser(still);
+};
+addEventListener("hashchange", fromHash);
+fromHash();
 })();

@@ -4,34 +4,38 @@
 <meta charset="utf-8">
 <link rel="icon" href="../../favicon.ico">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inspection prep · interactive demo</title>
-<meta name="description" content="An interactive demo on sample data: a design concept for an FDA inspection prep module in a QMS, built on a document library agent that does gap analysis.">
+<title>Inspection prep · autoplay demo</title>
+<meta name="description" content="An autoplay demo of a design concept: an FDA inspection prep module for a QMS that reads the inspection folder, checks it against SOPs and regulations, and lists the gaps with their sources.">
 <!-- Design concept on sample data. Every SOP, document, person, date and count is invented. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="stylesheet" href="scene.css?v=2">
+<link rel="stylesheet" href="scene.css?v=3">
 </head>
 <body>
-<header class="top">
+<div class="world" aria-hidden="true"></div>
+<header class="hdr">
   <a class="back" href="../../index.html">&larr; Projects</a>
-  <span class="wm"><span class="lg"><i class="ph ph-seal-check"></i></span>QMS<em>/ Inspection prep</em></span>
-  <span class="flex"></span>
-  <span class="tag-dc">Design concept</span>
-  <span class="tag-demo">Demo · sample data</span>
-  <span class="due mono"><i class="ph ph-clock-countdown"></i>Inspection Mar 8</span>
+  <span class="credit">Design concept on sample data</span>
 </header>
-<div class="app">
-  <nav class="side" aria-label="Inspection prep">
-    <button data-v="overview"><i class="ph ph-squares-four"></i>Overview</button>
-    <button data-v="folder"><i class="ph ph-folder-open"></i>Inspection folder</button>
-    <button data-v="gap"><i class="ph ph-magnifying-glass"></i>Gap check</button>
-    <button data-v="findings"><i class="ph ph-list-checks"></i>Findings<b class="cnt" id="fcnt" hidden></b></button>
-    <button data-v="binder"><i class="ph ph-books"></i>Binder</button>
-    <div class="sf"><i class="ph ph-shield-check"></i><span>Built on the document library's <b>Auditor</b> role: numbered findings, each with its source.</span></div>
-  </nav>
-  <main class="main" id="main"></main>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="data.js?v=2"></script>
-<script src="scene.js?v=2"></script>
+<main class="view" aria-label="Autoplay demo: inspection prep, a design concept for a QMS module"><div id="stage"></div></main>
+<nav class="chap" aria-label="Chapters">
+  <div class="ctl">
+    <button class="sq mo" id="pv" aria-label="Previous chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+    <button class="sq" id="pp" aria-label="Play or pause">
+      <svg class="i-pause" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      <svg class="i-play" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 3v10l8.5-5z"/></svg>
+    </button>
+    <button class="sq mo" id="nx" aria-label="Next chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+  </div>
+  <div class="segs"></div>
+  <div class="mlab"><span></span><div class="mdots"></div></div>
+  <button class="sq" id="rp" aria-label="Replay from the start"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2v3h3"/></svg></button>
+</nav>
+<div id="try" hidden><div class="trywin" id="trywin"></div></div>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
+<script src="scene.js?v=3"></script>
 </body>
 </html>

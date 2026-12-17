@@ -1,4 +1,4 @@
-// Collagen to beauty market: the regulatory strategy for a fish-collagen skin claim in Korea (2024).
+// Collagen to Korean beauty market: the regulatory strategy for a fish-collagen skin claim in Korea (2024).
 // Facts come from the project files: protocol, MFDS guide summary, competitor database, roadmap decks, document checklist.
 // Left out on purpose: prices, people's names, contract terms, distributor names.
 window.CG = {

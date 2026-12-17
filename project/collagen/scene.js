@@ -1,4 +1,4 @@
-/* Collagen to beauty market film: the regulatory strategy for a fish-collagen skin claim in Korea.
+/* Collagen to Korean beauty market film: the regulatory strategy for a fish-collagen skin claim in Korea.
    Left: the dated project log. Right: each piece of the strategy as it was built.
    One clock drives everything (same player as the other strategy films): sleep() runs on virtual time, jumps rebuild and fast-forward. */
 (() => {
@@ -105,7 +105,7 @@ const docs = {
     <div class="gant"><div class="gh"><b>Standard</b><span>About 2.5 years, in sequence</span></div>${T.standard.map(r => bar(r, "s")).join("")}
     <div class="gh"><b>Expedited</b><span>9 to 12 months, in parallel</span></div>${T.fast.map(r => bar(r, "f")).join("")}
     <div class="gax">${[0, 6, 12, 18, 24, 30].map(m => `<span style="--a:${m / 30 * 100}%">${m} mo</span>`).join("")}</div></div>`,
-  docs: `<div class="kick">Regulatory search</div><h2>${T.docs.reduce((n, d) => n + d[2].length, 0)} documents, ${T.docs.length} sections</h2>
+  docs: `<div class="kick">Regulatory search</div><h2>80+ documents, ${T.docs.length} sections</h2>
     <p class="sub">My bilingual MFDS submission list, so the factory and the CRO worked from one list.</p>
     <div class="dk"><div class="dl">${T.docs.map(([, t, it], si) => it.map((x, ii) => `<div class="li"><em>${si + 1}.${ii + 1}</em>${esc(x)}</div>`).join("")).join("")}</div>
     <div class="dc">${T.docs.map(([ic, t, it]) => `<div class="dcard"><i class="ph ph-${ic}"></i><b>${esc(t)}</b><span>${it.length} document${it.length > 1 ? "s" : ""}</span></div>`).join("")}</div></div>`,

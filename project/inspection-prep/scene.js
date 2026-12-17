@@ -1,207 +1,349 @@
-/* Inspection prep: an interactive demo on sample data. A design concept for a QMS module that gets an
-   imaging reading center ready for an FDA inspection, built on the document library agent's Auditor role:
-   numbered findings, each with what the document says, what the rule requires, gap or not, and the source.
-   Everything lives in memory; a reload starts over. In an iframe or with ?preview it runs gap checks on a loop. */
+/* Inspection prep autoplay film: a design concept for a QMS module that gets an imaging reading center ready for an FDA inspection.
+   Built on the document library agent's Auditor role: numbered findings, each with what the document says, what the rule requires, gap or not, and the source.
+   Same engine and player as the Client search film: one virtual clock, jumps rebuild and fast-forward, #chapter=N&still freezes a scene.
+   "Try it yourself" mounts the interactive mode (app.js) in a window over the film. */
 (() => {
 const D = window.IP;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const AREA = Object.fromEntries(D.areas.map(([k, n, ic, run]) => [k, { n, ic, run }]));
-const STATUS = { current: "Current", expired: "Expired", unsigned: "Unsigned", missing: "Missing", fixed: "Filed" };
-const main = $("#main");
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = $("#stage"), chap = $(".chap"), html = document.documentElement;
+let MOB = false, W = 1280, H = 760, S = 1;
 
-/* ---------- state ---------- */
-const S = {
-  view: "overview", sop: 0, phase: "", results: {}, findings: [],
-  fArea: "all", fStatus: "open", dArea: "all", dStatus: "all", q: "", sheet: false,
-};
-const docs = Object.fromEntries(D.docs.map(([code, title, area, rev, status]) => [code, { code, title, area, rev, status }]));
-const bad = d => d.status !== "current" && d.status !== "fixed";
-const openOn = code => S.findings.find(f => f.open && f.doc === code);
-function ready(area) {
-  const list = Object.values(docs).filter(d => d.area === area);
-  return [list.filter(d => !bad(d) && !openOn(d.code)).length, list.length];
-}
-const fid = f => "F-" + String(f.n).padStart(2, "0");
-const pill = s => `<span class="pill st-${s}">${STATUS[s]}</span>`;
-const openCount = () => S.findings.filter(f => f.open).length;
-
-/* ---------- pieces ---------- */
-const readiness = () => `<div class="panel"><div class="ph2"><b>Readiness per area</b><span>Documents on file with no open finding</span></div>
-  ${D.areas.map(([k, n]) => { const [p, t] = ready(k); return `<div class="arr"><span>${esc(n)}</span><div class="bar"><i class="${p === t ? "full" : ""}" style="width:${p / t * 100}%"></i></div><b class="mono">${p} of ${t}</b></div>`; }).join("")}</div>`;
-const head = (h, sub, right = "") => `<div class="vh"><div><h2>${h}</h2><p class="sub">${sub}</p></div>${right}</div>`;
-
-/* ---------- views ---------- */
-const V = {};
-V.overview = () => {
-  const all = Object.values(docs), n = s => all.filter(d => d.status === s).length;
-  return `<div class="ov"><div>
-    <p class="kick">Inspection notice</p><h1>The inspector arrives Monday.</h1>
-    <div class="mail"><div class="mh"><i class="ph ph-envelope-simple"></i><b>Inspection notice</b><span class="mono">${D.notice.sent}</span></div>
-      <div class="ms">${esc(D.notice.subj)}</div>
-      <div class="mr"><span>Starts</span><b class="mono">${D.notice.start}</b></div>
-      <div class="mr"><span>Scope</span><div class="chips">${D.notice.scope.map(s => `<span class="chip">${esc(s)}</span>`).join("")}</div></div></div>
-    <div class="cd"><b>4</b><span>days to show that every record is complete, signed and on file.</span></div>
-    <div class="acts"><button class="btn pri" data-go="gap"><i class="ph ph-magnifying-glass"></i>Run a gap check</button><button class="btn" data-go="folder">Open the folder</button></div>
-  </div><div>
-    <div class="stats">
-      <button class="stat" data-go="folder" data-st="all"><b>${all.length}</b><span>documents</span></button>
-      <button class="stat" data-go="folder" data-st="expired"><b class="c-amber">${n("expired")}</b><span>expired</span></button>
-      <button class="stat" data-go="folder" data-st="unsigned"><b class="c-amber">${n("unsigned")}</b><span>unsigned</span></button>
-      <button class="stat" data-go="folder" data-st="missing"><b class="c-red">${n("missing")}</b><span>missing</span></button>
-      <button class="stat" data-go="findings"><b>${openCount()}</b><span>open findings</span></button>
-    </div>${readiness()}</div></div>`;
-};
-V.folder = () => {
-  const match = (d, s) => (S.dArea === "all" || d.area === S.dArea) && (s === "all" || d.status === s);
-  const list = Object.values(docs).filter(d => match(d, S.dStatus) && (!S.q || (d.code + " " + d.title).toLowerCase().includes(S.q.toLowerCase())));
-  const cnt = s => Object.values(docs).filter(d => match(d, s)).length;
-  return head("Inspection folder", `${D.docs.length} documents in ${D.areas.length} areas. Priority files (SOPs, training, deviations, CAPA) are read first, then the rest in batches.`)
-  + `<div class="tools"><label class="search"><i class="ph ph-magnifying-glass"></i><input id="q" type="search" placeholder="Search code or title" value="${esc(S.q)}" aria-label="Search documents"></label>
-     <select id="darea" aria-label="Area"><option value="all">All areas</option>${D.areas.map(([k, n]) => `<option value="${k}"${S.dArea === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
-     <div class="seg">${["all", "current", "expired", "unsigned", "missing"].map(s => `<button data-ds="${s}" class="${S.dStatus === s ? "on" : ""}">${s === "all" ? "All" : STATUS[s]} <span class="mono">${cnt(s)}</span></button>`).join("")}</div></div>
-  <div class="tbl dt"><div class="tr th"><span>Code</span><span>Title</span><span>Area</span><span>Rev or date</span><span>Read in</span><span>Status</span></div>
-  ${list.map(d => { const f = openOn(d.code); return `<div class="tr${bad(d) ? " warn" : ""}"><span class="mono code">${esc(d.code)}</span><span class="ttl">${esc(d.title)}${f ? ` <button class="fl mono" data-go="findings">${fid(f)}</button>` : ""}</span><span class="ar2">${esc(AREA[d.area].n)}</span><span class="mono dim">${esc(d.rev || "Not on file")}</span><span class="dim rd">${AREA[d.area].run === 1 ? "Run 1" : "Batches"}</span><span>${pill(d.status)}</span></div>`; }).join("") || `<div class="empty">No documents match.</div>`}</div>`;
-};
-const card = (c, i) => `<div class="fd${c.gap ? "" : " ok"}"><b class="no mono">${i + 1}</b>
-  <div><span class="lbl">The document says</span><p>${esc(c.says)}</p></div>
-  <div><span class="lbl">The rule requires</span><p class="rq">${esc(c.req)}</p></div>
-  <div class="gp"><span class="pill ${c.gap ? "g-yes" : "g-no"}">${c.gap ? "Gap" : "No gap"}</span>${c.missing ? `<span class="pill g-miss">Missing document</span>` : ""}</div>
-  <div class="src mono"><i class="ph ph-file-text"></i>${esc(c.src)}</div></div>`;
-V.gap = () => {
-  const sop = D.sops[S.sop], r = S.results[sop.code] || 0, busy = !!S.phase, mine = S.phase && S.phase.code === sop.code;
-  const inScope = Object.values(docs).filter(d => sop.scope.includes(d.area)).length, gaps = sop.checks.filter(c => c.gap).length;
-  const st = mine ? (S.phase.step === "read" ? `<span class="spin"></span>Reading ${inScope} documents in scope` : `<span class="spin"></span>Writing numbered findings`)
-    : r ? `<i class="ph ph-check-circle c-green"></i>${sop.checks.length} checks · ${gaps} gaps, added to <button class="lnk" data-go="findings">Findings</button>` : `<span class="dim">Not run yet. ${inScope} documents in scope.</span>`;
-  return head("Gap check", "Pick an SOP. The Auditor role checks the documents in its scope and writes numbered findings. A missing document is a finding too.")
-  + `<div class="sops" role="radiogroup" aria-label="SOP to check against">${D.sops.map((s, i) => `<button role="radio" aria-checked="${i === S.sop}" class="sop${i === S.sop ? " on" : ""}" data-sop="${i}"${busy ? " disabled" : ""}>
-      <span class="mono">${s.code}</span><b>${esc(s.title)}</b><span class="dim">${s.scope.map(a => AREA[a].n).join(", ")}</span></button>`).join("")}</div>
-  <div class="qbar"><span class="role"><i class="ph ph-shield-check"></i>Auditor</span><span class="qt">${esc(sop.ask)}</span>
-    <button class="btn pri" id="run"${busy ? " disabled" : ""}>${busy ? "Running" : r ? "Run again" : "Run gap check"}</button></div>
-  <div class="gst">${st}</div>
-  <div class="fl2" id="fl2">${sop.checks.slice(0, r).map(card).join("")}</div>`;
-};
-V.findings = () => {
-  const match = (f, s) => (S.fArea === "all" || f.area === S.fArea) && (s === "all" || (s === "open") === f.open);
-  const list = S.findings.filter(f => match(f, S.fStatus)), n = s => S.findings.filter(f => match(f, s)).length;
-  return head("Findings", "Give each finding an owner and a due date. Close it when the fix is on file, and the readiness per area updates.")
-  + `<div class="fg2"><div><div class="tools"><select id="farea" aria-label="Area"><option value="all">All areas</option>${D.areas.map(([k, nm]) => `<option value="${k}"${S.fArea === k ? " selected" : ""}>${esc(nm)}</option>`).join("")}</select>
-    <div class="seg">${[["open", "Open"], ["closed", "Closed"], ["all", "All"]].map(([k, t]) => `<button data-fs="${k}" class="${S.fStatus === k ? "on" : ""}">${t} <span class="mono">${n(k)}</span></button>`).join("")}</div></div>
-  ${!S.findings.length ? `<div class="empty big"><i class="ph ph-magnifying-glass"></i><b>No findings yet.</b><span>Run a gap check against an SOP to find them.</span><button class="btn pri" data-go="gap">Run a gap check</button></div>`
-  : `<div class="tbl ft2"><div class="tr th"><span>#</span><span>Finding</span><span>Owner</span><span>Due</span><span></span></div>
-    ${list.map(f => `<div class="tr${f.open ? "" : " done"}" data-f="${f.n}"><span class="mono code">${fid(f)}</span>
-      <span class="ttl"><span class="txt">${esc(f.says)}</span><span class="meta"><span class="mono">${esc(f.doc)}</span> · ${esc(AREA[f.area].n)} · <span class="mono">${esc(f.sop)}</span></span></span>
-      <span class="c-own"><select class="own" aria-label="Owner for ${fid(f)}"${f.open ? "" : " disabled"}><option value="">Assign</option>${D.owners.map(o => `<option${f.owner === o ? " selected" : ""}>${o}</option>`).join("")}</select></span>
-      <span class="c-due"><input class="due2 mono" type="date" aria-label="Due date for ${fid(f)}" min="${D.today}" max="2027-03-07" value="${f.due}"${f.open ? "" : " disabled"}></span>
-      <span class="c-act"><button class="btn sm${f.open ? "" : " ghost"} tog">${f.open ? "Close" : "Reopen"}</button></span></div>`).join("") || `<div class="empty">No ${S.fStatus === "all" ? "" : S.fStatus + " "}findings here.</div>`}</div>`}
-  </div>${readiness()}</div>`;
-};
-function sheet() {
-  const open = S.findings.filter(f => f.open);
-  return `<div class="sheet" id="sheet"><div class="shh"><div><b>Inspection binder index</b><span>Imaging reading center · FDA inspection, ${D.notice.start}</span></div><span class="mono dim">Sample data · ${D.today}</span></div>
-  ${D.areas.map(([k, n], i) => { const [p, t] = ready(k); return `<div class="tab"><div class="tabh"><b>Tab ${i + 1} · ${esc(n)}</b><span class="mono">${p} of ${t} ready</span></div>
-    ${Object.values(docs).filter(d => d.area === k).map(d => `<div class="ix"><span class="mono">${esc(d.code)}</span><span>${esc(d.title)}</span><span class="mono dim">${esc(d.rev || "")}</span><span class="${bad(d) ? "c-red" : "dim"}">${STATUS[d.status]}</span></div>`).join("")}</div>`; }).join("")}
-  <div class="tab"><div class="tabh"><b>Appendix · Open findings</b><span class="mono">${open.length}</span></div>
-    ${open.map(f => `<div class="ix ixf"><span class="mono">${fid(f)}</span><span>${esc(f.says)}</span><span>${esc(f.owner || "No owner")}</span><span class="mono">${f.due || "No date"}</span></div>`).join("") || `<div class="ix"><span></span><span class="dim">${S.findings.length ? "All findings closed." : "No gap check run yet."}</span></div>`}</div></div>`;
-}
-V.binder = () => head("Binder", "An index of the inspection folder by area, with every open finding, ready to print for the inspection room.",
-  `<div class="acts">${S.sheet ? `<button class="btn" id="print"><i class="ph ph-printer"></i>Print</button><button class="btn ghost" id="shut">Close preview</button>` : `<button class="btn pri" id="exp"><i class="ph ph-export"></i>Export binder index</button>`}</div>`)
-  + (S.sheet ? sheet() : `<div class="tabs">${D.areas.map(([k, n, ic], i) => { const [p, t] = ready(k); return `<div class="tcard"><i class="ph ph-${ic}"></i><span class="mono dim">Tab ${i + 1}</span><b>${esc(n)}</b><span class="dim">${t} documents · ${p} of ${t} ready</span></div>`; }).join("")}</div>`);
-
-/* ---------- render ---------- */
-function badge() { const c = $("#fcnt"), n = openCount(); c.hidden = !n; c.textContent = n; }
-function render() {
-  main.innerHTML = `<div class="view v-${S.view}">${V[S.view]()}</div>`;
-  $$(".side button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view));
-  badge();
-}
-function go(v) { S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v); render(); scrollTo(0, 0); main.scrollTop = 0; }
-let tt;
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2400); }
-
-async function runGap(fast) {
-  if (S.phase) return;
-  const sop = D.sops[S.sop];
-  S.phase = { code: sop.code, step: "read" }; S.results[sop.code] = 0; render();
-  await wait(fast ? 700 : 1100);
-  S.phase.step = "write";
-  if (S.view === "gap") render();
-  for (let i = 0; i < sop.checks.length; i++) {
-    const c = sop.checks[i];
-    S.results[sop.code] = i + 1;
-    if (c.gap && !S.findings.some(f => f.doc === c.doc && f.sop === sop.code))
-      S.findings.push({ n: S.findings.length + 1, sop: sop.code, area: docs[c.doc].area, doc: c.doc, says: c.says, owner: "", due: "", open: true });
-    if (S.view === "gap" && D.sops[S.sop] === sop) $("#fl2").insertAdjacentHTML("beforeend", card(c, i).replace('class="fd', 'class="in fd'));
-    badge();
-    await wait(fast ? 550 : 750);
-  }
-  S.phase = "";
-  if (S.view === "gap") render();
-}
-
-/* ---------- events ---------- */
-document.addEventListener("click", e => {
-  const t = e.target.closest("button");
-  if (!t) return;
-  if (t.dataset.v) return go(t.dataset.v);
-  if (t.dataset.go) { if (t.dataset.st) S.dStatus = t.dataset.st; return go(t.dataset.go); }
-  if (t.dataset.sop) { S.sop = +t.dataset.sop; return render(); }
-  if (t.dataset.ds) { S.dStatus = t.dataset.ds; return render(); }
-  if (t.dataset.fs) { S.fStatus = t.dataset.fs; return render(); }
-  if (t.id === "run") return runGap();
-  if (t.id === "exp") { S.sheet = true; render(); return toast("Binder index ready to print"); }
-  if (t.id === "shut") { S.sheet = false; return render(); }
-  if (t.id === "print") return print();
-  if (t.classList.contains("tog")) {
-    const f = S.findings.find(x => x.n === +t.closest("[data-f]").dataset.f), d = docs[f.doc];
-    if (f.open && !f.owner) { toast(`Assign an owner to ${fid(f)} first`); $(".own", t.closest(".tr")).focus(); return; }
-    f.open = !f.open;
-    if (!f.open && bad(d)) { d.was = d.status; d.status = "fixed"; } // closing files the missing or expired document
-    if (f.open && d.was) { d.status = d.was; delete d.was; }
-    render();
-    toast(f.open ? `${fid(f)} reopened` : `${fid(f)} closed · readiness updated`);
-  }
-});
-main.addEventListener("change", e => {
-  const t = e.target, row = t.closest("[data-f]");
-  if (t.id === "darea") { S.dArea = t.value; render(); }
-  if (t.id === "farea") { S.fArea = t.value; render(); }
-  if (row) { const f = S.findings.find(x => x.n === +row.dataset.f); if (t.classList.contains("own")) f.owner = t.value; if (t.classList.contains("due2")) f.due = t.value; }
-});
-main.addEventListener("input", e => {
-  if (e.target.id !== "q") return;
-  S.q = e.target.value; render();
-  const q = $("#q"); q.focus(); q.setSelectionRange(S.q.length, S.q.length);
-});
-addEventListener("hashchange", () => { const v = location.hash.slice(1); if (V[v] && v !== S.view) go(v); });
-
-/* ---------- start ---------- */
-const h = location.hash.slice(1);
-S.view = V[h] ? h : "overview";
-render();
-
-// Home page preview: run the gap checks on a loop until someone touches the page.
-if (window.self !== window.top || /[?&]preview/.test(location.search)) {
-  document.body.classList.add("preview");
-  let live = true;
-  addEventListener("pointerdown", () => { live = false; }, { once: true });
-  (async () => {
-    for (;;) {
-      for (let i = 0; i < D.sops.length; i++) {
-        if (!live) return;
-        S.sop = i; go("gap");
-        await wait(900);
-        if (!live) return;
-        await runGap(true);
-        await wait(2200);
-      }
-      if (!live) return;
-      go("findings"); await wait(2600);
-      if (!live) return;
-      S.results = {}; S.findings = [];
+/* ---------- clock ---------- */
+const C = { now: 0, last: performance.now(), user: false, gen: 0, waiters: [], ff: false, ch: 0, chT: 0 };
+async function tick() {
+  const t = performance.now(), dt = Math.min(t - C.last, 1500); // throttled background tabs still advance in real time
+  C.last = t;
+  if (!C.user) {
+    const target = C.now + dt;
+    for (let guard = 0; guard < 500; guard++) { // resolve in due order, letting each chain schedule its next sleep
+      let w = null;
+      for (const x of C.waiters) if (x.due <= target && (!w || x.due < w.due)) w = x;
+      if (!w) break;
+      C.now = Math.max(C.now, w.due);
+      C.waiters.splice(C.waiters.indexOf(w), 1);
+      w.res();
+      for (let k = 0; k < 12; k++) await null;
     }
-  })();
+    C.now = Math.max(C.now, target);
+  }
+  const d = CH[C.ch].d, p = Math.min(1, (C.now - C.chT) / d);
+  $$(`.ln[data-i="${C.ch}"] b`).forEach(b => b.style.transform = `scaleX(${p})`);
+  setTimeout(tick, 16);
 }
+const sleep = ms => C.ff ? Promise.resolve() : new Promise(res => C.waiters.push({ due: C.now + ms / (C.sp || 1), res }));
+const hold = ms => sleep(ms * (C.sp || 1)); // real ms, whatever the chapter speed
+const all = (...fs) => Promise.all(fs.map(f => f()));
+const on = (el, cls = "on", v = true) => el && el.classList.toggle(cls, v);
+async function type(el, text, ms = 22, chunk = 1) {
+  if (C.ff) { el.textContent = text; return; }
+  el.classList.add("caret");
+  for (let i = 0; i <= text.length; i += chunk) { el.textContent = text.slice(0, i); await sleep(ms); }
+  el.textContent = text;
+  el.classList.remove("caret");
+}
+async function count(el, to, ms) {
+  if (C.ff) { el.textContent = to.toLocaleString("en-US"); return; }
+  const n = Math.max(1, Math.round(ms / 40));
+  for (let i = 1; i <= n; i++) { el.textContent = Math.round(to * (1 - Math.pow(1 - i / n, 3))).toLocaleString("en-US"); await sleep(40); }
+}
+function pos(el) { // stage-local box
+  const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  return { x: (r.left - s.left) / S, y: (r.top - s.top) / S, w: r.width / S, h: r.height / S };
+}
+const temp = (el, ms) => { stage.appendChild(el); setTimeout(() => el.remove(), ms); };
+function anim(el, frames, ms) { if (!C.ff && !RM && el.animate) el.animate(frames, { duration: ms, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" }); }
+async function moveCur(cur, x, y, ms = 900) {
+  cur.style.transitionDuration = ms + "ms, 400ms";
+  cur.style.transform = `translate(${x}px,${y}px)`;
+  await sleep(ms);
+}
+function placeCur(cur, x, y) { cur.style.transitionDuration = "0ms"; cur.style.transform = `translate(${x}px,${y}px)`; void cur.offsetWidth; }
+async function click(cur, host = stage) {
+  on(cur, "down"); await sleep(130); on(cur, "down", false);
+  if (C.ff) return;
+  const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(cur.style.transform);
+  if (!m) return;
+  const r = document.createElement("i");
+  r.className = "rip";
+  r.style.left = (+m[1] + 4) + "px"; r.style.top = (+m[2] + 3) + "px";
+  host.appendChild(r);
+  setTimeout(() => r.remove(), 700);
+}
+async function clickEl(el, dx = .5, dy = .5, ms = 900) {
+  const cur = $("#cur"), p = pos(el);
+  on(cur);
+  await moveCur(cur, p.x + p.w * dx, p.y + p.h * dy - 3, ms);
+  await click(cur);
+}
+
+
+let curSc = null;
+/* ---------- data shaping ---------- */
+const AR = Object.fromEntries(D.areas.map(([k, n, ic, run]) => [k, { k, n, ic, run }]));
+const ORDER = ["sop", "trn", "dev", "iqc", "cal", "dcm"]; // priority areas first, then the batches
+const DOCS = ORDER.map(k => D.docs.filter(d => d[2] === k));
+const NDOCS = D.docs.length;
+const BAD = s => s !== "current";
+const nOf = s => D.docs.filter(d => d[4] === s).length;
+const SOP = D.sops[0], CHECKS = [0, 2, 3].map(i => SOP.checks[i]);
+const GAPS = D.sops.reduce((n, s) => n + s.checks.filter(c => c.gap).length, 0);
+// Scene 5: [finding, short text, document, owner, due, closes in the film]
+const FIX = [
+  ["Trained on rev C, rev D is current", "TR-0412", "L. Moreau", "Mar 5", false],
+  ["Trainer signature missing", "TR-0398", "L. Moreau", "Mar 4", true],
+  ["No QC software training on file", "TR-0420", "S. Nakamura", "Mar 6", false],
+  ["Entries written over, not initialed", "QC-PS-031", "D. Ferris", "Mar 5", false],
+  ["Monitor calibration expired", "CAL-MON-04", "T. Abiodun", "Mar 4", true],
+];
+const ini = n => n.split(" ").map(w => w[0]).join("").replace(".", "");
+const ICON = (n, c = "") => `<i class="ph ph-${n}${c ? " " + c : ""}"></i>`;
+const TB = sec => `<div class="wt"><span class="lg">${ICON("seal-check")}</span><b>QMS</b><span>Inspection prep</span><em>${sec}</em></div>`;
+const sc = (id, h, sub, win, cls = "") => `<section class="sc ${cls}" id="${id}"><div class="capt"><h2 class="rv">${h}</h2>${sub ? `<p class="rv">${sub}</p>` : ""}</div>${win}</section>`;
+
+/* ---------- build ---------- */
+function build() {
+  curSc = null;
+  const N = D.notice;
+  stage.innerHTML =
+  sc("s1", "The inspector arrives Monday.", "An FDA inspection notice reaches an imaging reading center.",
+    `<div class="cd rv"><b>4</b><span>days to get every record<br>complete, signed and on file.</span></div>
+    <div class="win w1">${TB("Inbox")}<div class="wb">
+      <div class="nh"><span class="nic">${ICON("envelope-simple")}</span><div><b>Inspection notice</b><span class="mono">${N.sent}</span></div></div>
+      <h3 class="nsub">${N.subj}</h3>
+      <div class="nrow"><span>Starts</span><b class="mono">${N.start}</b></div>
+      <div class="nrow top"><span>Scope</span><ul>${N.scope.map((s, i) => `<li class="ni">${ICON(["student", "image-square", "warning-circle", "wrench", "shield-check"][i])}${s}</li>`).join("")}</ul></div>
+    </div></div>`, "split") +
+  sc("s2", "Read the folder, most important first.", "SOPs, training, deviations and CAPA are read in the first run. The rest follow in batches.",
+    `<div class="win">${TB("Inspection folder")}<div class="wb fold">
+      <div class="areas">${ORDER.map((k, i) => `<div class="ar" data-i="${i}"><span class="aic">${ICON(AR[k].ic)}</span><b>${AR[k].n}</b><span class="run mono">${AR[k].run === 1 ? "Run 1" : "Batch " + (i - 1)}</span>
+        <div class="waf">${DOCS[i].map(d => `<i data-s="${d[4]}"></i>`).join("")}</div><span class="fl"></span></div>`).join("")}</div>
+      <div class="tally"><div class="big"><b class="mono" id="rd">0</b><span>of ${NDOCS} documents read</span></div>
+        ${[["expired", "Expired"], ["unsigned", "Unsigned"], ["missing", "Missing"]].map(([s, t]) => `<div class="st st-${s}"><b class="mono">${nOf(s)}</b><span>${t}</span></div>`).join("")}</div>
+    </div></div>`) +
+  sc("s3", "Check it against the rules.", `The Auditor role reads the training records against ${SOP.code}.`,
+    `<div class="win">${TB("Gap check")}<div class="wb gap">
+      <div class="qb"><span class="role">${ICON("shield-check")}Auditor</span><span class="qt"></span><span class="go">Run</span></div>
+      <div class="gs"><span class="spin"></span><span class="gst">Reading ${D.docs.filter(d => SOP.scope.includes(d[2])).length} documents in scope</span></div>
+      ${CHECKS.map((c, i) => `<div class="fd${c.gap ? "" : " ok"}"><b class="no mono">${i + 1}</b>
+        <div><span class="lbl">The document says</span><p>${c.says}</p></div>
+        <div><span class="lbl">The rule requires</span><p class="rq">${c.req}</p></div>
+        <span class="gp ${c.gap ? "g-yes" : "g-no"}">${c.gap ? "Gap" : "No gap"}</span>
+        <div class="src mono">${ICON("file-text")}${c.src}</div></div>`).join("")}
+    </div></div>`) +
+  sc("s4", "Missing is a finding too.", "Records the SOPs require that are expired or unsigned get a number, like any other gap.",
+    `<div class="win">${TB("Findings")}<div class="wb miss">
+      <div class="mc"><div class="doc form"><span class="dt">${ICON("student")}Training record TR-0398</span><b>SOP-QA-007 rev D</b>
+          <div class="sig"><span>Trainee</span><em>M. Osei</em></div><div class="sig blank"><span>Trainer</span><em></em></div>
+          <span class="stamp">Unsigned</span></div>
+        <div class="mt"><span class="fno mono">F-02</span><p>The trainee signed. The trainer line is blank.</p><p class="rq">SOP-QA-007 §5.4: trainer and trainee both sign the training record.</p><span class="src mono">${ICON("file-text")}TR-0398 p.2</span></div></div>
+      <div class="mc"><div class="doc cert"><span class="dt">${ICON("certificate")}Calibration certificate</span><b>Reading monitor MON-04</b>
+          <div class="dl"><span>Issued</span><span class="mono">Jan 15, 2026</span></div><div class="dl"><span>Valid until</span><span class="mono">Jan 15, 2027</span></div>
+          <span class="stamp">Expired</span></div>
+        <div class="mt"><span class="fno mono">F-05</span><p>No newer certificate is in the folder.</p><p class="rq">SOP-QA-012 §8.2: reading monitors are calibrated every year and the certificate is filed.</p><span class="src mono">${ICON("file-text")}CAL-MON-04 · EQ-LIST</span></div></div>
+    </div></div>`) +
+  sc("s5", "Owners, dates, done.", "Every finding gets an owner and a due date. Closing one moves its area closer to ready.",
+    `<div class="win">${TB("Findings")}<div class="wb own">
+      <div class="ft"><div class="fh"><span>#</span><span>Finding</span><span>Owner</span><span>Due</span><span>Status</span></div>
+        ${FIX.map(([t, doc, o, due], i) => `<div class="fr" data-i="${i}"><b class="mono">F-0${i + 1}</b><span class="t"><span>${t}</span><em class="mono">${doc}</em></span>
+          <span class="o"><i class="av">${ini(o)}</i>${o}</span><span class="d mono">${due}</span><span class="sp">Open</span></div>`).join("")}</div>
+      <div class="rd"><b class="rh">Ready per area</b>${ORDER.map((k, i) => `<div class="ra" data-i="${i}"><span>${AR[k].n}</span><div class="waf">${DOCS[i].map(d => `<i data-d="${d[0]}"></i>`).join("")}</div><b class="mono rn"></b></div>`).join("")}</div>
+    </div></div>`) +
+  `<section class="sc" id="end"><div class="ein">
+    <h2 class="rv">Find the gaps before <br>the inspector does.</h2>
+    <div class="stats rv"><div><b>${NDOCS}</b><span>documents read, <br>most important first</span></div><div><b>${GAPS}</b><span>numbered findings, <br>each with its source</span></div><div><b>${nOf("expired") + nOf("unsigned") + nOf("missing")}</b><span>records expired, <br>unsigned or missing</span></div></div>
+    <div class="ebtns rv"><button class="eb pri" id="tryb">Try it yourself</button><button class="eb" id="replay2">Replay</button><a class="eb" href="../index.html">More projects</a></div>
+    <p class="note rv">A design concept on sample data. It builds on the Auditor role of a document library agent that already does formal gap analysis.</p>
+  </div></section>`;
+  $("#replay2").onclick = () => jump(0);
+  $("#tryb").onclick = openTry;
+}
+
+/* ---------- helpers ---------- */
+async function show(id) {
+  const el = $("#" + id);
+  if (curSc && curSc !== el) { on(curSc, "out"); on(curSc, "on", false); }
+  curSc = el; on(el, "out", false); on(el);
+  await sleep(120);
+  for (const r of $$(".capt .rv", el)) { on(r); await sleep(140); }
+  on($(".win", el), "in");
+  await sleep(350);
+}
+const reveal = async (els, ms) => { for (const e of els) { on(e); await sleep(ms); } };
+function readiness(open) { // documents on file and free of open findings, per area
+  $$("#s5 .ra").forEach(ra => {
+    const sq = $$("i", ra); let ok = 0;
+    sq.forEach(i => {
+      const d = D.docs.find(x => x[0] === i.dataset.d), f = FIX.find(x => x[1] === d[0]);
+      const good = f ? !open.has(f[1]) : !BAD(d[4]);
+      on(i, "ok", good); if (good) ok++;
+    });
+    $(".rn", ra).textContent = `${ok} of ${sq.length}`;
+  });
+}
+
+/* ---------- chapters ---------- */
+async function chNotice() {
+  await show("s1");
+  await reveal($$("#s1 .nh, #s1 .nsub, #s1 .nrow"), 220);
+  await reveal($$("#s1 .ni"), 120);
+  await sleep(250); on($("#s1 .cd"));
+  await sleep(2100);
+}
+async function chFolder() {
+  await show("s2");
+  const rows = $$("#s2 .ar"), rd = $("#rd");
+  let n = 0;
+  for (const r of rows) {
+    on(r);
+    for (const i of $$(".waf i", r)) { on(i, "r"); rd.textContent = ++n; await sleep(32); }
+  }
+  await sleep(250);
+  for (const r of rows) {
+    const bad = $$(".waf i", r).filter(i => BAD(i.dataset.s));
+    bad.forEach(i => on(i, "bad"));
+    if (bad.length) { $(".fl", r).textContent = bad.map(i => i.dataset.s).join(", "); on($(".fl", r)); }
+  }
+  await sleep(250);
+  await reveal($$("#s2 .st"), 200);
+  await sleep(1500);
+}
+async function chGap() {
+  await show("s3");
+  const s = $("#s3");
+  on($(".qb", s));
+  await type($(".qt", s), SOP.ask, 18, 2);
+  on($(".go", s), "down"); await sleep(160); on($(".go", s), "down", false);
+  on($(".gs", s)); await sleep(500);
+  $(".gst", s).textContent = "Writing numbered findings";
+  await reveal($$(".fd", s), 650);
+  on($(".gs", s), "done"); $(".gst", s).textContent = `${CHECKS.length} checks, ${CHECKS.filter(c => c.gap).length} gaps, each with its source`;
+  await sleep(1500);
+}
+async function chMiss() {
+  await show("s4");
+  for (const m of $$("#s4 .mc")) { on(m); await sleep(500); on($(".stamp", m)); on($(".doc", m), "flag"); await sleep(350); }
+  await reveal($$("#s4 .mt"), 250);
+  await sleep(1700);
+}
+async function chOwn() {
+  await show("s5");
+  const s = $("#s5"), open = new Set(FIX.map(f => f[1]));
+  readiness(open);
+  await reveal($$(".fr", s), 110);
+  on($(".rd", s));
+  for (const r of $$(".fr", s)) { on(r, "set"); await sleep(170); }
+  await sleep(300);
+  for (const [i, f] of FIX.entries()) {
+    if (!f[4]) continue;
+    const r = $(`.fr[data-i="${i}"]`, s);
+    on(r, "closed"); $(".sp", r).textContent = "Closed";
+    open.delete(f[1]); readiness(open);
+    await sleep(600);
+  }
+  await sleep(1500);
+}
+async function chEnd() {
+  await show("end");
+  await reveal($$("#end .ein > .rv"), C.ff ? 0 : 260);
+  await sleep(3400);
+}
+
+const CH = [
+  { k: "Notice", d: 5000, run: chNotice },
+  { k: "Read the folder", d: 5600, run: chFolder },
+  { k: "Gap check", d: 5600, run: chGap },
+  { k: "Missing pieces", d: 5000, run: chMiss },
+  { k: "Owners and dates", d: 5400, run: chOwn },
+  { k: "End", d: 5000, run: chEnd },
+];
+
+/* ---------- try it yourself: the interactive mode in the same window ---------- */
+function openTry() {
+  setUser(true);
+  document.body.classList.add("trying");
+  $("#try").hidden = false;
+  window.IPApp.mount($("#trywin"), closeTry);
+}
+function closeTry() {
+  $("#try").hidden = true;
+  $("#trywin").innerHTML = "";
+  document.body.classList.remove("trying");
+  jump(CH.length - 1);
+}
+
+/* ---------- player ---------- */
+function setCh(i) {
+  C.ch = i; C.chT = C.now; C.sp = CH[i].sp || 1;
+  $$(".seg").forEach((s, j) => { s.classList.toggle("is-cur", j === i); s.classList.toggle("done", j < i); });
+  $$(".ln").forEach(l => { const j = +l.dataset.i; on(l, "done", j < i); if (j !== i) l.querySelector("b").style.transform = ""; });
+  $(".mlab span").textContent = `${String(i + 1).padStart(2, "0")} / ${CH.length}  ${CH[i].k}`;
+}
+async function play(from, still = false) {
+  const g = ++C.gen;
+  C.waiters = [];
+  stage.classList.add("ff");
+  C.ff = true;
+  build();
+  for (let i = 0; i < (still ? from + 1 : from); i++) { setCh(i); await CH[i].run(); }
+  if (still) { setCh(from); return; }
+  C.ff = false;
+  void stage.offsetWidth;
+  stage.classList.remove("ff");
+  for (let i = from; i < CH.length; i++) {
+    if (g !== C.gen) return;
+    setCh(i);
+    await CH[i].run();
+  }
+  if (g !== C.gen) return;
+  on($("#end"), "on", false);
+  await sleep(900);
+  if (g === C.gen) play(0);
+}
+
+function layout() {
+  const mob = innerWidth < 760 || innerHeight < 500;
+  const changed = mob !== MOB;
+  MOB = mob; W = MOB ? 390 : 1280; H = 760;
+  html.classList.toggle("mob", MOB); document.body.classList.toggle("mob", MOB);
+  stage.style.width = W + "px"; stage.style.height = H + "px";
+  if (MOB) {
+    S = Math.min(innerWidth / W, 1.3, Math.max((innerHeight - 108) / H, .92)); // fit the phone height, but never shrink text below ~92%
+    $(".view").style.setProperty("--vh", Math.ceil(H * S) + "px");
+    stage.style.transform = `translateX(-50%) scale(${S})`;
+  } else {
+    const v = $(".view").getBoundingClientRect();
+    S = Math.min((v.width - 24) / W, (v.height - 8) / H);
+    stage.style.transform = `translate(-50%,-50%) scale(${S})`;
+  }
+  return changed;
+}
+addEventListener("resize", () => { if (layout() && C.gen) play(C.ch); });
+
+function setUser(p) {
+  C.user = p;
+  chap.classList.toggle("is-paused", p);
+  stage.classList.toggle("paused", p);
+}
+const jump = i => { setUser(false); play((i + CH.length) % CH.length); };
+$(".segs").innerHTML = CH.map((c, i) => `<button class="seg" aria-label="Chapter ${i + 1}: ${c.k}"><span class="ln" data-i="${i}"><b></b></span><span class="lb"><i></i><span>${c.k}</span></span></button>`).join("");
+$(".mdots").innerHTML = CH.map((_, i) => `<span class="ln" data-i="${i}"><b></b></span>`).join("");
+$$(".seg").forEach((s, i) => s.onclick = () => jump(i));
+$("#pp").onclick = () => setUser(!C.user);
+$("#rp").onclick = () => jump(0);
+$("#pv").onclick = () => jump(C.ch - 1);
+$("#nx").onclick = () => jump(C.ch + 1);
+addEventListener("keydown", e => { if (e.key === " " && e.target === document.body) { e.preventDefault(); $("#pp").click(); } });
+
+layout();
+tick();
+const fromHash = () => {
+  const h = /chapter=(\d+)/.exec(location.hash);
+  const n = h ? Math.min(CH.length, Math.max(1, +h[1])) - 1 : 0, still = /still/.test(location.hash);
+  play(n, still);
+  setUser(still);
+};
+addEventListener("hashchange", fromHash);
+fromHash();
 })();
