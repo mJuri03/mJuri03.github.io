@@ -382,3 +382,10 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .pv .hdr,.pv .chap{display:none}
 .pv .view{top:0;bottom:0}
 .mob.pv .view{margin:0}
+/* phone fixes: flag chip ellipsis, agent step wrap, Filed stamp clear of the Re line */
+.mob .qc{display:block;max-width:100%;white-space:nowrap}
+.mob .qc b{margin-right:6px}
+.mob .tr{grid-template-columns:16px 1fr;row-gap:6px}
+.mob .tr .btn{grid-column:2;justify-self:start}
+.mob .tr>span:empty{display:none}
+.mob .stamp{top:auto;bottom:62px;right:12px}
