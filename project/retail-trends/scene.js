@@ -201,7 +201,8 @@ async function chProblem() {
   await sleep(500); on(ph);
   await sleep(500); on(lede);
   // the headline swaps between English and Korean every second while the hero is up
-  if (!C.ff) (async g => { while (g === C.gen && !hero.classList.contains("out")) { await hold(1000); on(hero, "ko", !hero.classList.contains("ko")); } })(C.gen);
+  // English only in the home preview: a 1 s language swap reads as flicker there
+  if (!C.ff && window.self === window.top) (async g => { while (g === C.gen && !hero.classList.contains("out")) { await hold(1000); on(hero, "ko", !hero.classList.contains("ko")); } })(C.gen);
   await sleep(700); on(bq); on(bq, "focus");
   await sleep(400);
   const t = $(".bqt");
