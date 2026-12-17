@@ -2,7 +2,7 @@
    One clock drives everything: sleep() resolves against virtual time that only the pause button stops, and a jump bumps
    the generation so any old chapter chain never wakes up again. Jumping to chapter N rebuilds the stage and runs the
    chapters before N instantly (sleeps resolve at once, CSS transitions off via .ff), so every state comes from one code path.
-   Below 760px wide (or under 500px tall) the stage is 390x760 with its own layout (.mob) instead of a shrunken desktop. */
+   Below 760px wide (or under 500px tall, or a portrait tablet) the stage is 390x760 with its own layout (.mob) instead of a shrunken desktop. */
 (() => {
 const M = window.MS, WSET = M.webset, K = M.case, E = M.email;
 const $ = (s, r = document) => r.querySelector(s);
@@ -701,7 +701,7 @@ async function play(from, still = false) {
 }
 
 function layout() {
-  const mob = innerWidth < 760 || innerHeight < 500;
+  const mob = innerWidth < 760 || innerHeight < 500 || (!html.classList.contains("pvw") && innerWidth < 900 && innerHeight > innerWidth * 1.15); // portrait tablets get the phone layout, scaled up
   const changed = mob !== MOB;
   MOB = mob; W = MOB ? 390 : 1280; H = 760;
   html.classList.toggle("mob", MOB); document.body.classList.toggle("mob", MOB);

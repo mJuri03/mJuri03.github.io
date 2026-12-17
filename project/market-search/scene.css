@@ -210,7 +210,7 @@ body{background:var(--blue);color:#fff;font:14px/1.5 var(--ui);-webkit-font-smoo
 .fcnt s{text-decoration:none;color:var(--red)}
 .gwrap{position:absolute;left:0;right:0;top:40px;bottom:32px;overflow:hidden}
 .ghd,.ghr{position:absolute;left:0;right:0;display:grid;grid-template-columns:36px var(--cols)}
-.ghd{top:0;height:22px;background:var(--wsoft);border-bottom:1px solid var(--wline)}
+.ghd{top:0;height:22px;background:var(--wsoft);border-bottom:1px solid var(--wline);z-index:2}
 .ghd span{font:500 10px/22px var(--code);color:var(--wmute);text-align:center;border-right:1px solid var(--wline)}
 .ghr{top:22px;height:30px;background:#fff;border-bottom:1px solid var(--wline2);z-index:2}
 .ghr span{font:600 11.5px/30px var(--ui);color:var(--wink);padding:0 9px;border-right:1px solid var(--wline);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -660,8 +660,9 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob .sent{padding:0 10px}
 .mob .mlist{top:56px;left:0;right:0;bottom:auto;width:auto;height:58px;display:flex;border-right:0;border-bottom:1px solid var(--wline)}
 .mob .comp2{left:0;top:114px;padding:4px 14px 12px}
-.mob .mi{flex:1;min-width:0;grid-template-columns:1fr;padding:8px 10px;border-bottom:0;border-right:1px solid var(--wline)}
-.mob .mi .pa,.mob .mi .s1,.mob .mob .mi>div{padding-right:0}
+.mob .mi{flex:1;min-width:0;grid-template-columns:1fr;align-content:center;padding:8px 10px;border-bottom:0;border-right:1px solid var(--wline)}
+.mob .mi .pa,.mob .mi .s1{display:none}
+.mob .mi>div{padding-right:0}
 .mob .mi b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mob .mi .s2{margin-top:3px;font-size:9.5px}
 .mob .mf{height:36px;font-size:12px}
@@ -671,7 +672,7 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob .mbody{font-size:12px;line-height:1.45;padding:10px 0 8px}
 .mob .mcites .cap{display:none}
 .mob .mcites .chip{font-size:10.5px;padding:0 7px}
-.mob .toast{left:195px;bottom:150px;font-size:12.5px}
+.mob .toast{left:195px;bottom:148px;font-size:12.5px;padding:8px 14px 8px 10px;gap:10px}
 
 .mob #end .inner{top:150px;padding:0 20px}
 .mob #end h2{font-size:42px}

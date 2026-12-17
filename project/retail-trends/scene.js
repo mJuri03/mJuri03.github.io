@@ -325,7 +325,7 @@ async function play(from, still = false) {
 }
 
 function layout() {
-  const mob = innerWidth < 760 || innerHeight < 500;
+  const mob = innerWidth < 760 || innerHeight < 500 || (!html.classList.contains("pvw") && innerWidth < 900 && innerHeight > innerWidth * 1.15); // portrait tablets get the phone layout, scaled up
   const changed = mob !== MOB;
   MOB = mob; W = MOB ? 390 : 1280; H = 760;
   html.classList.toggle("mob", MOB); document.body.classList.toggle("mob", MOB);

@@ -124,8 +124,8 @@ figcaption{font-size:11px;line-height:1.35;color:var(--mute);margin-top:6px}
 .lang b{padding:4px 12px;border-radius:999px;font:700 12px var(--ui);color:var(--mute);transition:background .3s,color .3s}
 .lang b.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .db{position:relative;flex:1;min-height:0}
-.dv{position:absolute;inset:0;padding:24px 30px;opacity:0;visibility:hidden;transform:translateX(30px);transition:opacity .5s var(--ease),transform .7s var(--ease),visibility 0s .5s;overflow:hidden}
-.dv.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.dv{position:absolute;inset:0;padding:24px 30px;opacity:0;visibility:hidden;transform:translateX(30px);transition:opacity .3s var(--ease),transform .7s var(--ease),visibility 0s .3s;overflow:hidden}
+.dv.on{opacity:1;visibility:visible;transform:none;transition-delay:.3s,.3s,0s} /* the old page fades out before the new one fades in, so the two never overprint */
 .kick{font:700 13px var(--ui);color:var(--red);margin-bottom:4px}
 .dv h2{font:800 32px/1.1 var(--ui);letter-spacing:-.02em;margin-bottom:8px;color:var(--ink)}
 .sub{font-size:14px;color:var(--ink2);margin-bottom:18px;max-width:640px}
@@ -262,6 +262,7 @@ figcaption{font-size:11px;line-height:1.35;color:var(--mute);margin-top:6px}
 
 /* ---------- phone ---------- */
 html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
+html.mob body{word-break:keep-all} /* Korean wraps between words, not mid-word */
 .mob .hdr{height:44px;padding:0 14px;background:var(--outer)}
 .mob .credit{display:none}
 .mob .view{position:relative;top:auto;bottom:auto;margin:44px 0 72px;height:var(--vh,760px);overflow:hidden}
@@ -288,7 +289,7 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob #work{grid-template-columns:1fr;grid-template-rows:170px 1fr}
 .mob #log{border-right:0;border-bottom:1px solid var(--line)}
 .mob .lh{padding:10px 14px 6px;font-size:13px}
-.mob .lb{padding:0 10px 10px;gap:5px}
+.mob .lb{padding:0 10px 10px;gap:5px;-webkit-mask-image:linear-gradient(transparent,#000 26px);mask-image:linear-gradient(transparent,#000 26px)}
 .mob .lg{padding:6px 9px;font-size:11px}
 .mob .dh{height:38px;padding:0 14px;font-size:11px}
 .mob .dv{padding:16px}

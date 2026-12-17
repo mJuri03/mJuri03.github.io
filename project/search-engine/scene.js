@@ -1,7 +1,7 @@
 /* Search engine film: "Where's the signed copy?" in four short scenes.
    Same engine as the client search film: one clock drives everything; sleep() resolves against virtual time that only the
    pause button stops, a jump bumps the generation and rebuilds the stage, and #chapter=N&still fast-forwards to the end of
-   scene N. Below 760px wide (or under 500px tall) the stage is 390x760 with its own layout (.mob).
+   scene N. Below 760px wide (or under 500px tall, or a portrait tablet) the stage is 390x760 with its own layout (.mob).
    Every file name, server and number in the window is made up for the demo. */
 (() => {
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -60,7 +60,8 @@ const CAPS = [
 ];
 // Behind the screen: the crawl pipeline, with generic names. [icon, title, fact]
 const PIPE = [
-  ["hard-drives", "Shares", "Server A, B, C. 11.4M files, 10 TB"],
+  ["hard-drives", "Shares", "Server A, B, C. 40 TB in all"],
+  ["thermometer", "Hot and cold zones", "Unused files go cold. 40 TB down to 4 TB hot"],
   ["clock", "Nightly crawl", "02:00. Only changed folders are re-read"],
   ["database", "Snapshot", "Path, name, type, size, date per file"],
   ["text-aa", "SQL index", "Names and codes. 56 ms median"],
@@ -93,7 +94,7 @@ function build() {
   ${CAPS.map(([h, p], i) => `<div class="cp" data-i="${i}"><h2>${h}</h2><p>${p}</p></div>`).join("")}
   <div class="big">
     <div class="bn"><b data-to="11.4" data-d="1" data-u="M">0</b><span>files</span></div>
-    <div class="bn"><b data-to="10" data-d="0" data-u=" TB">0</b><span>of documents, scans and images</span></div>
+    <div class="bn"><b data-to="4" data-d="0" data-u=" TB">0</b><span>hot, of 40 TB of documents, scans and images</span></div>
     <div class="bn"><b data-to="3" data-d="0" data-u="">0</b><span>shared drives</span></div>
   </div>
   <div class="win" id="win">
@@ -229,7 +230,7 @@ async function play(from, still = false) {
 }
 
 function layout() {
-  const mob = innerWidth < 760 || innerHeight < 500;
+  const mob = innerWidth < 760 || innerHeight < 500 || (!html.classList.contains("pv") && innerWidth < 900 && innerHeight > innerWidth * 1.15); // portrait tablets get the phone layout, scaled up
   const changed = mob !== MOB;
   MOB = mob; W = MOB ? 390 : 1280; H = 760;
   html.classList.toggle("mob", MOB); document.body.classList.toggle("mob", MOB);

@@ -1,17 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- ga -->
+<script>if(window.self===window.top){var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-QP9LLH2C9H';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-QP9LLH2C9H');}</script>
+
 <meta charset="utf-8">
 <link rel="icon" href="../../favicon.ico">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cell anomalies · autoplay demo</title>
-<meta name="description" content="An autoplay demo: a model traces corneal endothelial cells, measures each one, flags unusual cells, and an expert accepts or rejects each flag.">
-<!-- Sample data. The cell image is drawn in code; numbers come from the demo case, not a real patient or study. -->
+<meta name="description" content="An autoplay demo of an anomaly grading tool for corneal endothelium images: a model masks guttae and anomalies, a reader adjusts and confirms. Swipe through real specular microscopy images.">
+<!-- Images: real specular microscopy, reused under CC BY 4.0 and CC BY-SA 3.0 (see img/CREDITS.md). Projects, patients, visits, masks and notes are sample data. -->
 <link rel="stylesheet" href="../kestrel.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=block">
-<link rel="stylesheet" href="scene.css?v=1">
+<link rel="stylesheet" href="scene.css?v=2">
 <script>if (self !== top || /[?&]preview/.test(location.search)) document.documentElement.classList.add("pv");</script>
 </head>
 <body>
@@ -19,7 +22,7 @@
 <header class="hdr">
   <a class="back" href="../../index.html">&larr; Projects</a>
 </header>
-<main class="view" aria-label="Autoplay demo: flagging unusual corneal cells for an expert to confirm"><div id="stage"></div></main>
+<main class="view" aria-label="Autoplay demo: anomaly grading of corneal endothelium images"><div id="stage"></div></main>
 <nav class="chap" aria-label="Chapters">
   <div class="ctl">
     <button class="sq mo" id="pv" aria-label="Previous chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
@@ -33,6 +36,7 @@
   <div class="mlab"><span></span><div class="mdots"></div></div>
   <button class="sq" id="rp" aria-label="Replay from the start"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2v3h3"/></svg></button>
 </nav>
-<script src="scene.js?v=1"></script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gm"><feComponentTransfer><feFuncR type="gamma" exponent="1"/><feFuncG type="gamma" exponent="1"/><feFuncB type="gamma" exponent="1"/></feComponentTransfer></filter></svg>
+<script src="scene.js?v=3"></script>
 </body>
 </html>

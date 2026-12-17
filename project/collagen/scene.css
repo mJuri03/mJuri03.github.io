@@ -124,8 +124,8 @@ figcaption{font-size:11px;line-height:1.35;color:var(--mute);margin-top:6px}
 .lang b{padding:4px 12px;border-radius:999px;font:700 12px var(--ui);color:var(--mute);transition:background .3s,color .3s}
 .lang b.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .db{position:relative;flex:1;min-height:0}
-.dv{position:absolute;inset:0;padding:24px 30px;opacity:0;visibility:hidden;transform:translateX(30px);transition:opacity .5s var(--ease),transform .7s var(--ease),visibility 0s .5s;overflow:hidden}
-.dv.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.dv{position:absolute;inset:0;padding:24px 30px;opacity:0;visibility:hidden;transform:translateX(30px);transition:opacity .3s var(--ease),transform .7s var(--ease),visibility 0s .3s;overflow:hidden}
+.dv.on{opacity:1;visibility:visible;transform:none;transition-delay:.3s,.3s,0s} /* the old page fades out before the new one fades in, so the two never overprint */
 .kick{font:700 13px var(--ui);color:var(--red);margin-bottom:4px}
 .dv h2{font:800 32px/1.1 var(--ui);letter-spacing:-.02em;margin-bottom:8px;color:var(--ink)}
 .sub{font-size:14px;color:var(--ink2);margin-bottom:18px;max-width:640px}
@@ -262,6 +262,7 @@ figcaption{font-size:11px;line-height:1.35;color:var(--mute);margin-top:6px}
 
 /* ---------- phone ---------- */
 html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
+html.mob body{word-break:keep-all} /* Korean wraps between words, not mid-word */
 .mob .hdr{height:44px;padding:0 14px;background:var(--outer)}
 .mob .credit{display:none}
 .mob .view{position:relative;top:auto;bottom:auto;margin:44px 0 72px;height:var(--vh,760px);overflow:hidden}
@@ -419,7 +420,7 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob .dv[data-d="market"] .vr>:nth-child(n+4),.mob .dv[data-d="market"] .vh>:nth-child(n+4){display:none}
 .mob .mk,.mob .rts,.mob .who,.mob .tg,.mob .ck,.mob .ops{grid-template-columns:1fr}
 .mob .eps{grid-template-columns:repeat(2,1fr)}
-.mob .gr{grid-template-columns:110px 1fr;font-size:11px}.mob .gax{margin-left:122px}
+.mob .gr{grid-template-columns:110px 1fr;font-size:11px}.mob .gax{margin-left:122px}.mob .gax span:nth-child(even){display:none}
 .mob .rt p,.mob .wo span,.mob .op ul,.mob .pv,.mob .mk>div:first-child .cap2{display:none}
 
 /* a hand-kept project log, not a tool trace */
@@ -474,7 +475,9 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .yr{display:flex;align-items:baseline;gap:12px;padding:12px 18px;border-radius:8px;background:rgba(255,255,255,.1)}
 .yr b{font:800 30px var(--ui);letter-spacing:-.02em}.yr span{font-size:14px;color:rgba(255,255,255,.8)}
 .yr.hi{background:#fff;color:var(--red-ink)}.yr.hi span{color:var(--red)}
-.mob .yrs{flex-direction:column}.mob .morph{font-size:40px}.mob #hero .ban h1{font-size:36px}
+.mob .yrs{flex-direction:column;gap:8px;margin-top:14px}.mob .yr{padding:9px 14px}.mob .yr b{font-size:24px;white-space:nowrap}.mob .yr span{font-size:13px}
+.mob #hero .pth{margin-top:16px;gap:8px}.mob #hero .ps{padding:10px 12px}.mob #hero .ps .ph{font-size:22px}.mob #hero .ps b{font-size:15px}.mob #hero .ps span{font-size:12px}
+.mob .morph{font-size:40px}.mob #hero .ban h1{font-size:36px}
 .morph .ma{font-size:40px;opacity:0;transform:translateX(-24px);transition:opacity .5s var(--ease),transform .7s var(--ease)}
 .morph.go .ma{opacity:.85;transform:none}
 /* documents: the list, then section cards */
@@ -491,7 +494,8 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .dv.cards .dl{opacity:0}
 .sp span .ph,.chip .ph{color:var(--red);margin-right:6px}
 .ep .ph{font-size:22px;color:var(--red);margin-bottom:4px}
-.mob .dl{columns:1}.mob .dc{grid-template-columns:1fr 1fr}
+.mob .dl{columns:1}.mob .dc{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mob .dcard{padding:12px;column-gap:10px}.mob .dcard .ph{width:38px;height:38px;font-size:22px}.mob .dcard b{font-size:14px}
 
 
 /* market growth mini bars: one series, labels in text ink */

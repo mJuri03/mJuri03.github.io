@@ -1,96 +1,42 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- ga -->
+<script>if(window.self===window.top){var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id=G-QP9LLH2C9H';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-QP9LLH2C9H');}</script>
+
 <meta charset="utf-8">
 <link rel="icon" href="../../favicon.ico">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Transcribe · Juri Moon</title>
-<link rel="stylesheet" href="../kestrel.css">
-<style>
-/* page-only CSS here */
-.wrap{max-width:1100px;margin:0 auto;width:100%}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
-.steps{display:grid;gap:10px;list-style:none}
-.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px}
-.steps li span{font-size:12px;font-weight:600;color:var(--mute);padding-top:2px}
-.stats{display:flex;gap:28px;flex-wrap:wrap}
-figure img{border-radius:var(--r2);border:1px solid var(--line);background:var(--bg2)}
-figcaption{font-size:12px;color:var(--mute);margin-top:6px}
-.media{display:grid;gap:16px}
-.media.two{grid-template-columns:1fr 1fr}
-@media (max-width:860px){.cols,.media.two{grid-template-columns:1fr}}
-/* app previews (invented content) */
-.win{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;box-shadow:var(--shadow)}
-.win-h{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg2);font-size:12px;color:var(--mute)}
-.win-h i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
-.win-h .sp{flex:1}
-.win-b{padding:14px 16px;display:grid;gap:8px;font-size:13.5px}
-.ln{display:grid;grid-template-columns:62px 52px 1fr;gap:8px}
-.ln .who{font-size:11.5px;font-weight:600}
-.ln .who.me{color:var(--acc)}.ln .who.them{color:var(--ok)}
-.ln.live span:last-child{color:var(--mute)}
-.note h3{font-size:16px;margin-bottom:2px}
-.note h4{font-size:12px;color:var(--mute);margin:8px 0 2px}
-.note ul{padding-left:18px}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px}
-.cal b{font-weight:600;color:var(--mute);text-align:center;font-size:11px}
-.cal span{min-height:46px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;color:var(--mute)}
-.cal span.today{background:var(--acc-soft);color:var(--ink);font-weight:600}
-.cal span em{display:block;font-style:normal;font-size:10.5px;color:var(--ink);background:var(--bg2);border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msg{padding:10px 12px;border-radius:var(--r2);background:var(--bg2)}
-.msg.miri{background:var(--acc-soft)}
-.msg small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}
-.msg ol{padding-left:18px;margin-top:4px}
-</style>
+<title>Meeting agents · autoplay demo</title>
+<meta name="description" content="An autoplay demo of Cue, a Mac app that listens to both sides of a call, translates Korean and English live, answers from your own knowledge base and writes the meeting note. Sample call, made up for the demo.">
+<!-- Every person, document and number in the call is made up. The two audio lanes, on-device speech, one transcript per call and redaction come from the real app; translation and knowledge-base search are design. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="scene.css?v=1">
 </head>
 <body>
-<div class="main">
-  <header class="top">
-    <a class="brand" href="../../index.html#work" style="margin:0;padding:0"><i>J</i></a>
-    <div class="crumb"><a href="../../index.html#work">Projects</a> / Earlier work / <b>Transcribe</b></div>
-    <div class="sp"></div>
-    <a class="btn ghost" href="../../index.html">Juri Moon</a>
-  </header>
-  <main class="page wrap">
-    <div class="tour"><b>macOS</b>Records a call on my Mac, transcribes both sides on-device, and turns it into a clean meeting note.</div>
-    <div class="page-head">
-      <div><h1>Transcribe</h1><p class="ink2">Live transcript in, meeting note out.</p></div>
-      <div class="sp"></div>
-      <span class="tag acc">Swift</span> <span class="tag">SpeechAnalyzer</span> <span class="tag ok">On-device</span>
-    </div>
-    <div class="cols">
-      <div class="grid">
-        <div class="win"><div class="win-h"><i></i><i></i><i></i><span>Transcribe · recording 00:14:32</span><div class="sp"></div><span class="tag bad">● REC</span></div>
-          <div class="win-b">
-            <div class="ln"><span class="mono mute">10:02:11</span><span class="who them">THEM</span><span>Can we move the vendor audit to the week of the 20th?</span></div>
-            <div class="ln"><span class="mono mute">10:02:19</span><span class="who me">ME</span><span>Yes, the 20th works. I'll send the agenda Friday.</span></div>
-            <div class="ln"><span class="mono mute">10:02:31</span><span class="who them">THEM</span><span>Great. Include the CAPA status for the two open items.</span></div>
-            <div class="ln live"><span class="mono mute">10:02:40</span><span class="who me">ME</span><span>Will do, and I'll add the training records for…</span></div>
-          </div></div>
-        <div class="win"><div class="win-h"><span>summary.md · written by Claude after the call</span></div>
-          <div class="win-b note">
-            <h3>Vendor audit planning</h3><p class="mute" style="font-size:12px">Tuesday, Dec 15, 2026 · 10:00-10:15 · 15 min</p>
-            <h4>Decisions</h4><ul><li>Vendor audit moves to the week of Dec 20.</li></ul>
-            <h4>Action items</h4><ul><li>Me: send audit agenda by Friday, with CAPA status and training records.</li></ul>
-          </div></div>
-        <p class="mute" style="font-size:12px">Invented example. Real notes stay on my Mac.</p>
-      </div>
-      <div class="grid">
-        <section class="panel"><div class="panel-h">Summary</div><div class="panel-b"><ul class="steps">
-          <li><span>Hears</span>Mic as ME, system audio as THEM, two speech pipelines.</li>
-          <li><span>Writes</span>One transcript per call, saved locally.</li>
-          <li><span>Notes</span>Twice a day, Claude writes summary, decisions, action items.</li>
-          <li><span>Privacy</span>Speech recognition runs on-device; identifiers redacted.</li>
-        </ul></div></section>
-        <section class="panel"><div class="panel-h">Numbers</div><div class="panel-b"><div class="stats">
-          <div class="stat"><b>2</b><span>audio lanes</span></div>
-          <div class="stat"><b>0</b><span>cloud speech</span></div>
-          <div class="stat"><b>2x</b><span>daily summaries</span></div>
-        </div></div></section>
-      </div>
-    </div>
-  </main>
-</div>
-<script src="../kestrel.js"></script>
+<div class="world" aria-hidden="true"></div>
+<header class="hdr">
+  <a class="back" href="../../index.html#work">&larr; Projects</a>
+  <span class="credit">Meeting agents (Cue). Mac app. Sample call, made up for this demo.</span>
+</header>
+<main class="view" aria-label="Autoplay demo: Cue translates a Korean and English call, answers from your knowledge base and writes the meeting note"><div id="stage"></div></main>
+<nav class="chap" aria-label="Chapters">
+  <div class="ctl">
+    <button class="sq mo" id="pv" aria-label="Previous chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button>
+    <button class="sq" id="pp" aria-label="Play or pause">
+      <svg class="i-pause" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>
+      <svg class="i-play" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 3v10l8.5-5z"/></svg>
+    </button>
+    <button class="sq mo" id="nx" aria-label="Next chapter"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>
+  </div>
+  <div class="segs"></div>
+  <div class="mlab"><span></span><div class="mdots"></div></div>
+  <button class="sq" id="rp" aria-label="Replay from the start"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2v3h3"/></svg></button>
+</nav>
+<script src="scene.js?v=1"></script>
 </body>
 </html>

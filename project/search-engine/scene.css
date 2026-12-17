@@ -333,13 +333,13 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob .rr{padding:10px 12px;gap:10px}
 .mob .rr .lk,.mob .rn{display:none}
 .mob .sn{font-size:13px}
-.mob .rt b{font-size:14px}
+.mob .rt b{font-size:14px}.mob .bd{white-space:nowrap;flex:none}
 .mob .idx{display:none}
 
 /* Behind: crawl pipeline strip */
-.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr) 14px) minmax(0,1fr);align-items:stretch;gap:6px;margin-top:6px}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr) 12px) minmax(0,1fr);align-items:stretch;gap:6px;margin-top:6px}
 .pa{align-self:center;color:var(--mute);font-size:14px}
-.pn{border:1px solid var(--line);border-radius:10px;padding:8px 10px;opacity:.35;transition:opacity .35s,border-color .35s,background .35s}
+.pn{border:1px solid var(--line);border-radius:10px;padding:8px 9px;opacity:.35;transition:opacity .35s,border-color .35s,background .35s}
 .pn.on{opacity:1;border-color:#C7D7FE;background:var(--asoft)}
 .pn b{display:flex;align-items:center;gap:6px;font:600 13.5px var(--ui)}
 .pn b i{font-size:16px;color:var(--accent)}
