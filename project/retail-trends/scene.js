@@ -333,7 +333,10 @@ function layout() {
     stage.style.transform = `translateX(-50%) scale(${S})`;
   } else {
     const v = $(".view").getBoundingClientRect();
-    S = Math.min((v.width - 24) / W, (v.height - 8) / H);
+    // full-bleed: on screens wider than 1280:760 the stage widens to the screen's shape (capped) instead of leaving side bands
+    W = Math.round(Math.min(1680, Math.max(1280, H * (v.width - 48) / (v.height - 8))));
+    stage.style.width = W + "px";
+    S = Math.min((v.width - 48) / W, (v.height - 8) / H);
     stage.style.transform = `translate(-50%,-50%) scale(${S})`;
   }
   return changed;

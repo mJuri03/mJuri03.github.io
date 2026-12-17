@@ -3,7 +3,7 @@
    Desktop stage is 1280x760 scaled to fit; below 760px wide the stage is 390x760 with its own layout (.mob). */
 :root{
   --red:#CC0000;--red-ink:#B30000;--rsoft:#FFF0F0;--rline:#F3C9C9;
-  --ink:#333;--ink2:#555;--mute:#767676;--line:#E6E6E6;--fill:#F4F4F4;--page:#fff;--outer:#F2F2F2;
+  --ink:#333;--ink2:#555;--mute:#767676;--line:#E6E6E6;--fill:#F4F4F4;--page:#fff;--outer:#fff;
   --green:#0B7A45;--gsoft:#EAF6EF;--amber:#8A5A00;--asoft:#FFF6E0;
   --ui:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;--code:"JetBrains Mono",ui-monospace,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
@@ -21,7 +21,7 @@ body{background:var(--outer);color:var(--ink);font:14px/1.45 var(--ui);-webkit-f
 .credit{font:500 12px var(--ui);color:var(--mute);white-space:nowrap}
 .credit em{font-style:normal;font-weight:700;color:var(--ink)}
 .view{position:fixed;left:0;right:0;top:48px;bottom:78px}
-#stage{position:absolute;left:50%;top:50%;width:1280px;height:760px;transform-origin:50% 50%;overflow:hidden;background:var(--page);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 20px 50px -30px rgba(0,0,0,.25)}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:760px;transform-origin:50% 50%;overflow:hidden;background:var(--page)}
 .lay{position:absolute;left:0;right:0;top:72px;bottom:0}
 .ff *,.ff *::before,.ff *::after,.ff{transition:none!important}
 .paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
@@ -354,3 +354,31 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .hl{grid-area:1/1;transition:opacity .35s var(--ease)}
 .hl.k{opacity:0}
 #hero.ko .hl.e{opacity:0}#hero.ko .hl.k{opacity:1}
+
+
+/* presentation style: brand colour fills the page, the film is a lighter slide on top */
+:root{--outer:var(--red);--slide:#FFF7F6}
+body{background:var(--red)}
+#stage{background:var(--slide);border-radius:14px;box-shadow:0 30px 70px -30px rgba(0,0,0,.45)}
+#top{background:transparent}
+.back,.back:hover,.credit em{color:#fff}
+.credit{color:rgba(255,255,255,.78)}
+.seg{color:rgba(255,255,255,.7)}.seg:hover,.seg.is-cur{color:#fff}
+.ln{background:rgba(255,255,255,.28)}.ln b{background:#fff}
+.sq{background:#fff;color:var(--red)}
+
+/* grid backdrop like the Client search film; the opening screen drops the slide and sits on the grid */
+body{background:
+  radial-gradient(1200px 700px at 50% 38%,rgba(255,255,255,.07),transparent 70%),
+  linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/44px 44px,
+  var(--red)}
+#stage{transition:background-color .6s var(--ease),box-shadow .6s var(--ease)}
+#stage:has(#hero.on:not(.out)){background:transparent;box-shadow:none}
+#stage:has(#hero.on:not(.out)) #top{opacity:0;visibility:hidden}
+#top{transition:opacity .5s var(--ease)}
+#hero .ban{background:transparent}
+/* the end screen also sits straight on the grid */
+#stage:has(#end.on){background:transparent;box-shadow:none}
+#stage:has(#end.on) #top{opacity:0;visibility:hidden}
+#end .ban{background:transparent}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document search engine · interactive demo</title>
+<meta name="description" content="Try the document search engine and search agent: search as you type, preview extracted text and ask the agent, on a sample index of invented files.">
+<!-- Every file, folder, SOP code and person here is made up. The About numbers come from the real system's measurements. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="scene.css?v=2">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../../index.html">&larr; Projects</a>
+  <span class="lg" aria-hidden="true"><i class="ph ph-magnifying-glass"></i></span><b class="app">QMS</b><span class="cr">/ <em id="crumb">Search</em></span>
+  <span class="demo">Demo · sample data</span>
+  <span class="tr"><button class="pill" id="aboutBtn" type="button"><i class="ph ph-info"></i>About</button><span class="av" aria-hidden="true">QA</span></span>
+</header>
+<div class="shell">
+  <nav class="side" aria-label="Modules">
+    <span class="nv off" title="Not part of this demo"><i class="ph ph-house"></i>Home</span>
+    <button class="nv on" data-view="search" type="button"><i class="ph ph-magnifying-glass"></i>Search</button>
+    <span class="nv off" title="Not part of this demo"><i class="ph ph-books"></i>Library</span>
+    <span class="nv off" title="Not part of this demo"><i class="ph ph-flask"></i>Study Hub</span>
+    <span class="nv off" title="Not part of this demo"><i class="ph ph-files"></i>Documents</span>
+    <span class="flex"></span>
+    <button class="nv" data-view="about" type="button"><i class="ph ph-info"></i>About this demo</button>
+  </nav>
+  <main class="main">
+    <section class="view on" id="vSearch" aria-label="Search">
+      <div class="col">
+        <div class="sbox">
+          <label class="sin"><i class="ph ph-magnifying-glass"></i>
+            <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search file and folder names  ( / to focus )" aria-label="Search file and folder names, or type a question and press Ctrl+Enter"></label>
+          <button class="ask" id="askBtn" type="button" title="Ask the search agent (Ctrl+Enter)"><i class="ph ph-sparkle"></i>Ask AI</button>
+        </div>
+        <div class="flt">
+          <select id="fType" aria-label="Type">
+            <option value="">Files and folders</option><option value="pdf">PDF</option><option value="docx">Word</option>
+            <option value="xlsx">Excel</option><option value="pptx">PowerPoint</option><option value="msg">Email</option>
+            <option value="jpg,tif">Images</option><option value="dat,zip">Exports and archives</option><option value="dir">Folders</option>
+          </select>
+          <select id="fYear" aria-label="Year modified">
+            <option value="">Any year</option><option value="2026">2026</option><option value="2025">2025</option>
+            <option value="2024">2024</option><option value="old">2023 and older</option>
+          </select>
+          <span class="st mono" id="status" aria-live="polite"></span>
+        </div>
+        <div class="tries">
+          <div class="tryrow"><span class="tl">Try</span><span class="chs" id="qChips"></span></div>
+          <div class="tryrow"><span class="tl"><i class="ph ph-sparkle"></i>Ask</span><span class="chs" id="aChips"></span></div>
+        </div>
+        <section class="ans" id="ans" hidden aria-live="polite"></section>
+        <ol class="res" id="res"></ol>
+        <button class="pill more" id="more" type="button" hidden>More results</button>
+      </div>
+      <aside class="pane" id="pane" aria-label="Preview"></aside>
+    </section>
+    <section class="view" id="vAbout" aria-label="About this demo"></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"><i class="ph ph-check"></i><span>Path copied</span></div>
+<script src="data.js?v=2"></script>
+<script src="scene.js?v=2"></script>
+</body>
+</html>

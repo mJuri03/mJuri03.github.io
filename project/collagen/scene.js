@@ -85,8 +85,8 @@ const docs = {
   market: `<div class="kick">Market search</div><h2>13 collagens already hold a skin claim in Korea</h2>
     <p class="sub">Each one was approved by MFDS for hydration and UV protection after a 12-week human trial. Doses run from 1 to 3.27 g a day.</p>
     <div class="vt"><div class="vh"><span>Company</span><span>Year</span><span>Dose a day</span><span>Subjects</span><span>Claim</span></div>${T.rivals.map(([c, y, d, n, cl]) => `<div class="vr x"><span>${esc(c)}</span><span>${y}</span><span>${esc(d)}</span><span>${esc(n || "n/a")}</span><span>${esc(cl)}</span></div>`).join("")}</div>
-    <div class="mk"><div><div class="cap2">2022 production value</div>${T.sales.map(([c, v]) => `<div class="pv x"><span>${esc(c)}</span><i style="--w:${v / MAXV * 100}%"></i><b>₩${(v / 10).toFixed(1)}B</b></div>`).join("")}</div>
-    <div class="cal x">The opening: 2.5 g of fish-skin collagen sits right among the leaders. The closest rival uses the same fish.</div></div>`,
+    <div class="mk"><div><div class="cap2">2022 production value</div>${T.sales.map(([c, v]) => `<div class="pv x"><span>${esc(c)}</span><i style="--w:${v / MAXV * 100}%"></i><b>$${(v / 12.92).toFixed(1)}M</b></div>`).join("")}<div class="cal x">The opening: 2.5 g of fish-skin collagen sits right among the leaders. The closest rival uses the same fish.</div></div>
+    <div class="msz"><div class="x"><b>$88M</b><span>Korea collagen food market, 2022.</span><div class="gw" role="img" aria-label="Korea collagen food market: 2016 $17M, 2022 $88M"><div class="g2"><em>2016</em><i style="--w:19.5%"></i><u>$17M</u></div><div class="g2"><em>2022</em><i style="--w:100%"></i><u>$88M</u></div></div></div><div class="x"><b>$915M</b><span>Korea inner beauty market, 2023. ₩2 trillion expected by 2025.</span></div><small class="x">Sources: MFDS production data (KISTI, 2024); Shinhan Investment research (2024). ₩1,292 to $1.</small></div></div>`,
   shelf: `<div class="kick">Market search</div><h2>What sells on Korea's biggest online shelf</h2>
     <p class="sub">I wrote a Python scraper for Coupang's collagen search: 33 products, with price, rating and number of ratings.</p>
     <div class="vt"><div class="vh"><span>Product</span><span>Format</span><span>Price</span><span>Rating</span><span>Ratings</span></div>${T.shelf.map(([n, f, p, r, c]) => `<div class="vr x"><span>${esc(n)}</span><span>${esc(f)}</span><span>₩${p.toLocaleString()}</span><span>★ ${r.toFixed(1)}</span><span>${c.toLocaleString()}</span></div>`).join("")}</div>
@@ -246,7 +246,10 @@ function layout() {
     stage.style.transform = `translateX(-50%) scale(${S})`;
   } else {
     const v = $(".view").getBoundingClientRect();
-    S = Math.min((v.width - 24) / W, (v.height - 8) / H);
+    // full-bleed: on screens wider than 1280:760 the stage widens to the screen's shape (capped) instead of leaving side bands
+    W = Math.round(Math.min(1680, Math.max(1280, H * (v.width - 48) / (v.height - 8))));
+    stage.style.width = W + "px";
+    S = Math.min((v.width - 48) / W, (v.height - 8) / H);
     stage.style.transform = `translate(-50%,-50%) scale(${S})`;
   }
   return changed;

@@ -3,7 +3,7 @@
    Desktop stage is 1280x760 scaled to fit; below 760px wide the stage is 390x760 with its own layout (.mob). */
 :root{
   --red:#17784A;--red-ink:#0F5E39;--rsoft:#EEF7F1;--rline:#C6E3D2;
-  --ink:#333;--ink2:#555;--mute:#767676;--line:#E6E6E6;--fill:#F4F4F4;--page:#fff;--outer:#F2F2F2;
+  --ink:#333;--ink2:#555;--mute:#767676;--line:#E6E6E6;--fill:#F4F4F4;--page:#fff;--outer:#fff;
   --green:#0B7A45;--gsoft:#EAF6EF;--amber:#8A5A00;--asoft:#FFF6E0;
   --ui:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;--code:"JetBrains Mono",ui-monospace,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
@@ -21,7 +21,7 @@ body{background:var(--outer);color:var(--ink);font:14px/1.45 var(--ui);-webkit-f
 .credit{font:500 12px var(--ui);color:var(--mute);white-space:nowrap}
 .credit em{font-style:normal;font-weight:700;color:var(--ink)}
 .view{position:fixed;left:0;right:0;top:48px;bottom:78px}
-#stage{position:absolute;left:50%;top:50%;width:1280px;height:760px;transform-origin:50% 50%;overflow:hidden;background:var(--page);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 20px 50px -30px rgba(0,0,0,.25)}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:760px;transform-origin:50% 50%;overflow:hidden;background:var(--page)}
 .lay{position:absolute;left:0;right:0;top:72px;bottom:0}
 .ff *,.ff *::before,.ff *::after,.ff{transition:none!important}
 .paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
@@ -365,6 +365,13 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .pv{display:grid;grid-template-columns:110px 1fr 64px;align-items:center;gap:10px;font-size:13px;margin-bottom:6px}
 .pv i{display:block;height:12px;border-radius:2px;background:var(--red);width:var(--w)}
 .pv b{font:700 13px var(--code);text-align:right}
+.mk .cal{margin-top:14px;font-size:16px;padding:12px 16px}
+.msz{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;align-self:stretch}
+.msz>div{padding:16px 18px;border-radius:8px;background:var(--rsoft);display:flex;flex-direction:column;gap:6px}
+.msz b{font:800 40px/1 var(--ui);letter-spacing:-.02em;color:var(--red-ink)}
+.msz span{font-size:13px;line-height:1.35;color:var(--ink)}
+.msz small{grid-column:1/-1;font-size:11px;color:var(--mute)}
+.mob .msz b{font-size:26px}
 .rts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0 16px}
 .rt{border:1px solid var(--line);border-radius:8px;padding:18px;display:grid;gap:8px;align-content:start;justify-items:start}
 .rt.pick{border-color:var(--red);background:var(--rsoft)}
@@ -413,7 +420,7 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob .mk,.mob .rts,.mob .who,.mob .tg,.mob .ck,.mob .ops{grid-template-columns:1fr}
 .mob .eps{grid-template-columns:repeat(2,1fr)}
 .mob .gr{grid-template-columns:110px 1fr;font-size:11px}.mob .gax{margin-left:122px}
-.mob .rt p,.mob .wo span,.mob .op ul,.mob .pv,.mob .mk>div:first-child{display:none}
+.mob .rt p,.mob .wo span,.mob .op ul,.mob .pv,.mob .mk>div:first-child .cap2{display:none}
 
 /* a hand-kept project log, not a tool trace */
 .lg .lt{font:500 13px/1.4 var(--ui)}
@@ -447,7 +454,8 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .ps{flex:1;display:grid;gap:4px;align-content:start;padding:16px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26)}
 .ps .ph{font-size:30px}.ps b{font:800 17px var(--ui)}.ps span{font-size:13px;color:rgba(255,255,255,.8)}
 .ps.q{border-style:dashed;background:transparent}
-.pa{align-self:center;font-size:22px;opacity:.8}
+.pa{align-self:center;font-size:22px}
+.pa.x.on{opacity:.8}
 .mob .bigfish{font-size:260px}.mob .pth{flex-wrap:wrap}.mob .pa{display:none}.mob .ps{flex:1 1 40%}
 #hero .ban h1{font-size:64px}
 #hero .ban{display:flex;flex-direction:column;justify-content:center}
@@ -484,3 +492,43 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .sp span .ph,.chip .ph{color:var(--red);margin-right:6px}
 .ep .ph{font-size:22px;color:var(--red);margin-bottom:4px}
 .mob .dl{columns:1}.mob .dc{grid-template-columns:1fr 1fr}
+
+
+/* market growth mini bars: one series, labels in text ink */
+.gw{margin-top:4px;display:grid;gap:5px}
+.g2{display:grid;grid-template-columns:34px 1fr 40px;align-items:center;gap:8px;font:600 11.5px var(--code);color:var(--ink2)}
+.g2 em{font-style:normal}
+.g2 i{display:block;height:10px;width:var(--w);background:var(--red);border-radius:0 4px 4px 0}
+.g2 u{text-decoration:none;text-align:right;color:var(--ink)}
+.mk{margin-top:10px}
+.msz>div{padding:12px 14px;gap:4px}
+.msz b{font-size:32px}
+.mk .cal{margin-top:8px;font-size:14px;padding:9px 14px}
+.pv{margin-bottom:3px}
+
+/* presentation style: brand colour fills the page, the film is a lighter slide on top */
+:root{--outer:var(--red);--slide:#F3FAF5}
+body{background:var(--red)}
+#stage{background:var(--slide);border-radius:14px;box-shadow:0 30px 70px -30px rgba(0,0,0,.45)}
+#top{background:transparent}
+.back,.back:hover,.credit em{color:#fff}
+.credit{color:rgba(255,255,255,.78)}
+.seg{color:rgba(255,255,255,.7)}.seg:hover,.seg.is-cur{color:#fff}
+.ln{background:rgba(255,255,255,.28)}.ln b{background:#fff}
+.sq{background:#fff;color:var(--red)}
+
+/* grid backdrop like the Client search film; the opening screen drops the slide and sits on the grid */
+body{background:
+  radial-gradient(1200px 700px at 50% 38%,rgba(255,255,255,.07),transparent 70%),
+  linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/44px 44px,
+  var(--red)}
+#stage{transition:background-color .6s var(--ease),box-shadow .6s var(--ease)}
+#stage:has(#hero.on:not(.out)){background:transparent;box-shadow:none}
+#stage:has(#hero.on:not(.out)) #top{opacity:0;visibility:hidden}
+#top{transition:opacity .5s var(--ease)}
+#hero .ban{background:transparent}
+/* the end screen also sits straight on the grid */
+#stage:has(#end.on){background:transparent;box-shadow:none}
+#stage:has(#end.on) #top{opacity:0;visibility:hidden}
+#end .ban{background:transparent}

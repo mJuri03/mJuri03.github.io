@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.ico">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspection prep · interactive demo</title>
+<meta name="description" content="An interactive demo on sample data: a design concept for an FDA inspection prep module in a QMS, built on a document library agent that does gap analysis.">
+<!-- Design concept on sample data. Every SOP, document, person, date and count is invented. -->
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="scene.css?v=2">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../../index.html">&larr; Projects</a>
+  <span class="wm"><span class="lg"><i class="ph ph-seal-check"></i></span>QMS<em>/ Inspection prep</em></span>
+  <span class="flex"></span>
+  <span class="tag-dc">Design concept</span>
+  <span class="tag-demo">Demo · sample data</span>
+  <span class="due mono"><i class="ph ph-clock-countdown"></i>Inspection Mar 8</span>
+</header>
+<div class="app">
+  <nav class="side" aria-label="Inspection prep">
+    <button data-v="overview"><i class="ph ph-squares-four"></i>Overview</button>
+    <button data-v="folder"><i class="ph ph-folder-open"></i>Inspection folder</button>
+    <button data-v="gap"><i class="ph ph-magnifying-glass"></i>Gap check</button>
+    <button data-v="findings"><i class="ph ph-list-checks"></i>Findings<b class="cnt" id="fcnt" hidden></b></button>
+    <button data-v="binder"><i class="ph ph-books"></i>Binder</button>
+    <div class="sf"><i class="ph ph-shield-check"></i><span>Built on the document library's <b>Auditor</b> role: numbered findings, each with its source.</span></div>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="data.js?v=2"></script>
+<script src="scene.js?v=2"></script>
+</body>
+</html>

@@ -4,61 +4,258 @@
 <meta charset="utf-8">
 <link rel="icon" href="../../favicon.ico">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3D Vagus Nerve Segmentation · Juri Moon</title>
-<link rel="stylesheet" href="../kestrel.css">
+<title>Vagus nerve in 3D · Juri Moon</title>
+<meta name="description" content="Deep learning segmentation of 3D-MUSE microscopy of human vagus nerve. ISBI 2025.">
+<!-- The 3D nerve is procedural. It shows the idea, not real sample data. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <style>
-/* page-only CSS here */
-.wrap{max-width:1100px;margin:0 auto;width:100%}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
-.steps{display:grid;gap:10px;list-style:none}
-.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px}
-.steps li span{font-size:12px;font-weight:600;color:var(--mute);padding-top:2px}
-.stats{display:flex;gap:28px;flex-wrap:wrap}
-figure img{border-radius:var(--r2);border:1px solid var(--line);background:var(--bg2)}
-figcaption{font-size:12px;color:var(--mute);margin-top:6px}
-.media{display:grid;gap:16px}
-.media.two{grid-template-columns:1fr 1fr}
-@media (max-width:860px){.cols,.media.two{grid-template-columns:1fr}}
+:root{--bg:#0b0d10;--bg2:#12151a;--line:#232830;--ink:#e8eaed;--ink2:#a3a9b3;--mute:#6b7380;
+  --fas:#3fd27a;--per:#f2c94c;--epi:#ec5b5b;--sans:Geist,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+a{color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"v s";height:100vh}
+.view{grid-area:v;position:relative;overflow:hidden;min-height:0}
+#gl{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#gl:active{cursor:grabbing}
+.hdr{position:absolute;top:20px;left:24px;pointer-events:none;max-width:520px}
+.back{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink2);font-size:13px;margin-bottom:18px}
+.back:hover{color:var(--ink)}
+h1{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.sub{color:var(--ink2);margin-top:4px}
+.zlab{position:absolute;font:500 12px var(--mono);color:#fff;background:rgba(11,13,16,.7);border:1px solid rgba(255,255,255,.25);padding:2px 7px;border-radius:4px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-130%)}
+.hint{position:absolute;right:16px;top:22px;font:12px var(--mono);color:var(--mute)}
+.story{grid-area:v;align-self:end;margin:20px;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{background:rgba(18,21,26,.82);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card .n{font:500 11px var(--mono);color:var(--mute)}
+.card b{display:block;font-weight:600;font-size:14px;margin:3px 0 4px;line-height:1.3}
+.card p{color:var(--ink2);font-size:12.5px;line-height:1.4}
+.side{grid-area:s;border-left:1px solid var(--line);background:var(--bg2);overflow:auto;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.side>*{flex-shrink:0}
+.sh{display:flex;align-items:baseline;justify-content:space-between}
+.sh h2{font-size:13px;font-weight:600}
+.sh .zv{font:12px var(--mono);color:var(--ink2)}
+#slice{width:100%;aspect-ratio:1;display:block;border-radius:6px;background:#000}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--ink2);font:500 12.5px var(--sans);padding:7px 0;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:#232830;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#cfd3da}
+.zrow{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute);margin-top:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 0;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--mute);font-size:11.5px}
+td:last-child,th:last-child{text-align:right;font-family:var(--mono)}
+td{color:var(--ink2)}
+tr.best td{color:var(--ink);font-weight:600}
+.note{font-size:12px;color:var(--mute)}
+.paper{display:inline-flex;align-items:center;gap:6px;font-weight:500;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:8px 12px;align-self:flex-start}
+.paper:hover{background:#1a1e24}
+/* preview: only the 3D view */
+.preview .side,.preview .story,.preview .hint,.preview .back{display:none}
+.preview .app{grid-template-columns:1fr;grid-template-areas:"v"}
+@media (max-width:760px){
+  .app{display:block;height:auto}
+  .view{height:62vh;min-height:420px}
+  .hdr{left:16px;top:14px}
+  h1{font-size:22px}
+  .hint{display:none}
+  .card b{font-size:13px}
+  .story{margin:0;grid-template-columns:1fr 1fr;padding:0 16px 20px;background:var(--bg2)}
+  .side{grid-area:s;border-left:0;overflow:visible}
+  .preview .view{height:100vh}
+}
 </style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div class="main">
-  <header class="top">
-    <a class="brand" href="../index.html" style="margin:0;padding:0"><i>J</i></a>
-    <div class="crumb"><a href="../index.html">Projects</a> / Earlier work / <b>3D Vagus Nerve Segmentation</b></div>
-    <div class="sp"></div>
-    <a class="btn ghost" href="../../index.html">Juri Moon</a>
-  </header>
-  <main class="page wrap">
-    <div class="tour"><b>Research</b>A fine-tuned SAM model traces nerve fascicles in 3D-MUSE images, so annotation takes 2 days instead of 5.</div>
-    <div class="page-head">
-      <div><h1>3D Vagus Nerve Segmentation</h1><p class="ink2">Published at IEEE ISBI 2025.</p></div>
-      <div class="sp"></div>
-      <span class="tag acc">Deep learning</span> <span class="tag">SAM</span> <span class="tag ok">Published</span>
+<div class="app">
+  <main class="view" aria-label="3D model of a vagus nerve segment">
+    <canvas id="gl"></canvas>
+    <div class="hdr">
+      <a class="back" href="../../index.html"><i class="ph ph-arrow-left"></i>Projects</a>
+      <h1>Vagus nerve in 3D</h1>
+      <p class="sub">Deep learning segmentation of 3D-MUSE microscopy. ISBI 2025.</p>
     </div>
-    <div class="cols">
-      <div class="grid">
-        <div class="media two">
-        <figure><img src="../../assets/nerve-raw.webp" width="536" height="339" alt="Raw 3D-MUSE nerve cross-section" loading="lazy"><figcaption>Input</figcaption></figure>
-        <figure><img src="../../assets/nerve-seg.webp" width="518" height="422" alt="Segmented nerve fascicles in color" loading="lazy"><figcaption>Segmented</figcaption></figure>
-        </div>
-        <section class="panel"><div class="panel-h">Results by sample</div><table class="t"><tr><th>Sample</th><th>Images</th><th>Train / Test</th><th>Dice</th></tr><tr><td>1</td><td>1000</td><td>40 / 10</td><td>0.93 ± 0.05</td></tr><tr><td>2</td><td>1000</td><td>80 / 20</td><td>0.87 ± 0.10</td></tr><tr><td>3</td><td>435</td><td>30 / 5</td><td>0.87 ± 0.08</td></tr><tr><td>4</td><td>352</td><td>20 / 5</td><td>0.85 ± 0.10</td></tr></table></section>
-      </div>
-      <div class="grid">
-        <section class="panel"><div class="panel-h">Summary</div><div class="panel-b"><ul class="steps">
-          <li><span>Data</span>3D-MUSE images of human vagus nerve.</li>
-          <li><span>Model</span>SAM, fine-tuned few-shot, adaptive retraining.</li>
-          <li><span>Paper</span>IEEE ISBI 2025.</li>
-        </ul></div></section>
-        <section class="panel"><div class="panel-h">Numbers</div><div class="panel-b"><div class="stats">
-          <div class="stat"><b>5 → 2</b><span>days to annotate</span></div>
-          <div class="stat"><b>0.93</b><span>best Dice</span></div>
-        </div></div></section>
-        <section class="panel"><div class="panel-b"><a class="mono" style="text-decoration:underline" href="https://doi.org/10.1109/ISBI60581.2025.10981136">DOI 10.1109/ISBI60581.2025.10981136</a></div></section>
-      </div>
-    </div>
+    <div class="hint">drag to orbit · scroll to zoom</div>
+    <div class="zlab" id="zlab">z 0</div>
   </main>
+  <aside class="side" aria-label="Cross-section">
+    <div class="sh"><h2>Cross-section</h2><span class="zv" id="zv">z 0 · 0.000 mm</span></div>
+    <canvas id="slice" width="400" height="400" aria-label="Cross-section of the nerve at the current slice"></canvas>
+    <div class="seg" role="group" aria-label="View">
+      <button data-m="img" aria-pressed="false">Image</button>
+      <button data-m="lab" aria-pressed="false">Labels</button>
+      <button data-m="both" aria-pressed="true">Both</button>
+    </div>
+    <div>
+      <input type="range" id="z" min="0" max="999" value="0" aria-label="Slice index">
+      <div class="zrow"><span>0</span><span>slice</span><span>999 · 3 mm</span></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--fas)"></i>Fascicle</span><span><i style="background:var(--per)"></i>Perineurium</span><span><i style="background:var(--epi)"></i>Epineurium</span></div>
+    <p class="note">Procedural model. Fascicles split and merge along the nerve. Perineurium thickness follows fascicle size.</p>
+    <div>
+      <div class="sh" style="margin-bottom:4px"><h2>Dice on 25 held-out images</h2></div>
+      <table>
+        <tr><th>Model</th><th>Dice</th></tr>
+        <tr><td>2D U-Net</td><td>0.933</td></tr>
+        <tr><td>Attention U-Net</td><td>0.929</td></tr>
+        <tr><td>SSL ViT, fine-tuned UNETR</td><td>0.925</td></tr>
+        <tr><td>Pseudo-3D U-Net, k ±1</td><td>0.935</td></tr>
+        <tr class="best"><td>Pseudo-3D U-Net, k ±10</td><td>0.936</td></tr>
+      </table>
+      <p class="note" style="margin-top:6px">Best model by class: fascicle 0.965, perineurium 0.880, epineurium 0.963.</p>
+    </div>
+    <a class="paper" href="https://ieeexplore.ieee.org/document/10981136" target="_blank" rel="noopener"><i class="ph ph-file-text"></i>Read the paper (ISBI 2025)</a>
+  </aside>
+  <section class="story" aria-label="Story">
+      <div class="card"><span class="n">01</span><b>1,000 images per 3 mm</b><p>3D-MUSE cuts 3 µm sections and images each at 0.9 µm per pixel. Micro-CT and MRI miss small splits and the perineurium.</p></div>
+      <div class="card"><span class="n">02</span><b>I led labeling: 3 classes, every 20th slice</b><p>Fascicle, perineurium, epineurium. 50 images, over 50 hours by hand.</p></div>
+      <div class="card"><span class="n">03</span><b>I developed the U-Net: pseudo-3D input, Dice 0.936</b><p>Each labeled slice is stacked with slices ±10 away. Built in MONAI.</p></div>
+      <div class="card"><span class="n">04</span><b>Few-shot: 0.94 with 40 labeled images</b><p>Mean Dice 0.91 with 10 images (1%). 0.94 with 40 (4%).</p></div>
+  </section>
 </div>
-<script src="../kestrel.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const preview = window.self !== window.top || new URLSearchParams(location.search).has('preview');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (preview) document.body.classList.add('preview');
+
+// ---- procedural nerve: one source for the 3D tubes and the 2D slice ----
+const N = 1000, L = 12, R = 2.3;           // slices, scene length, epineurium radius
+const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const wander = (cx, cy, ph, a = 0.14) => t => [cx + a * Math.sin(7 * t + ph), cy + a * Math.cos(5 * t + ph * 1.7)];
+const split = (base, ts, dx, dy) => t => { const [x, y] = base(t), s = sm((t - ts) / 0.2); return [x + dx * s, y + dy * s]; };
+const merge = (base, tm, dx, dy) => t => { const [x, y] = base(t), s = sm((tm - t) / 0.2); return [x + dx * s, y + dy * s]; };
+const B = []; // branches: t range, radius, center(t)
+const add = (t0, t1, r, f) => B.push({ t0, t1, r, f });
+const sA = wander(-1.15, 0.55, 0.3);  add(0, 1, 0.46, sA);
+const sB = wander(0.55, 0.95, 1.2);   add(0, 0.47, 0.5, sB);                 // splits at 0.45
+add(0.45, 1, 0.35, split(sB, 0.45, 0.5, 0.28)); add(0.45, 1, 0.35, split(sB, 0.45, -0.38, -0.3));
+const sC = wander(0.25, -1.05, 2.1);                                          // two merge at 0.6
+add(0, 0.6, 0.33, merge(sC, 0.6, 0.5, 0.05)); add(0, 0.6, 0.3, merge(sC, 0.6, -0.5, -0.05)); add(0.58, 1, 0.47, sC);
+add(0, 1, 0.37, wander(-1.25, -0.75, 4.0));
+add(0, 1, 0.29, wander(1.55, -0.1, 2.7, 0.1));
+add(0, 1, 0.27, wander(-0.25, 1.65, 5.1, 0.1));
+const sD = wander(-0.35, -0.05, 3.3, 0.1); add(0, 0.7, 0.25, sD);             // splits late
+add(0.68, 1, 0.18, split(sD, 0.68, 0.18, 0.22)); add(0.68, 1, 0.16, split(sD, 0.68, -0.2, -0.16));
+add(0, 1, 0.13, wander(1.3, -1.35, 0.9, 0.06));                               // a small one
+const perT = r => Math.max(0.05, 0.17 * r);                                   // perineurium tracks size
+const zOf = t => (t - 0.5) * L;
+
+// ---- 3D ----
+const cv = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+cam.position.set(9.5, 5.5, 11);
+const ctl = new OrbitControls(cam, cv);
+ctl.target.set(0, -1.1, 0); ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 6; ctl.maxDistance = 40;
+ctl.autoRotate = !reduced; ctl.autoRotateSpeed = 0.6;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1a1410, 1.1));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(5, 8, 6); scene.add(dl);
+
+const matF = new THREE.MeshStandardMaterial({ color: 0x3fd27a, roughness: 0.55, metalness: 0.05 });
+const matP = new THREE.MeshStandardMaterial({ color: 0xf2c94c, roughness: 0.4, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+const matE = new THREE.MeshStandardMaterial({ color: 0xec5b5b, roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+const capGeo = new THREE.SphereGeometry(1, 24, 12);
+for (const b of B) {
+  const pts = [];
+  for (let i = 0; i <= 40; i++) { const t = b.t0 + (b.t1 - b.t0) * i / 40, [x, y] = b.f(t); pts.push(new THREE.Vector3(x, y, zOf(t))); }
+  const c = new THREE.CatmullRomCurve3(pts);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 120, b.r, 24), matF));
+  for (const e of [pts[0], pts[40]]) { const cap = new THREE.Mesh(capGeo, matF); cap.position.copy(e); cap.scale.set(b.r, b.r, b.r * 0.35); scene.add(cap); }
+  const shell = new THREE.Mesh(new THREE.TubeGeometry(c, 120, b.r + perT(b.r), 24), matP); shell.renderOrder = 1; scene.add(shell);
+}
+const epi = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 72, 1, true), matE);
+epi.rotation.x = Math.PI / 2; epi.renderOrder = 2; scene.add(epi);
+const ringGeo = new THREE.RingGeometry(R - 0.02, R + 0.04, 96), ringMat = new THREE.MeshBasicMaterial({ color: 0xec5b5b, transparent: true, opacity: 0.5, side: THREE.DoubleSide });
+for (const z of [-L / 2, L / 2]) { const m = new THREE.Mesh(ringGeo, ringMat); m.position.z = z; scene.add(m); }
+
+const S = 3.0; // slice plane half size (also the 2D view extent)
+const plane = new THREE.Group();
+const fill = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), new THREE.MeshBasicMaterial({ color: 0xdde6f5, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }));
+fill.renderOrder = 3; plane.add(fill);
+const edge = new THREE.BufferGeometry().setFromPoints([[-S, -S], [S, -S], [S, S], [-S, S], [-S, -S]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+plane.add(new THREE.Line(edge, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })));
+scene.add(plane);
+const corner = new THREE.Vector3(), zlab = document.getElementById('zlab');
+
+// ---- 2D slice ----
+const sc = document.getElementById('slice'), sx = sc.getContext('2d'), W = sc.width, img = sx.createImageData(W, W);
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const fine = Float32Array.from({ length: W * W * 2 }, () => rnd() - 0.5);
+const G = 28, grid = Float32Array.from({ length: G * G }, () => rnd() - 0.5), smooth = new Float32Array(W * W);
+const g2 = (a, b) => grid[Math.min(b, G - 1) * G + Math.min(a, G - 1)];
+for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+  const gx = x / W * (G - 1), gy = y / W * (G - 1), i = gx | 0, j = gy | 0, u = gx - i, v = gy - j;
+  smooth[y * W + x] = (g2(i, j) * (1 - u) + g2(i + 1, j) * u) * (1 - v) + (g2(i, j + 1) * (1 - u) + g2(i + 1, j + 1) * u) * v;
+}
+const COL = [[0, 0, 0], [63, 210, 122], [242, 201, 76], [236, 91, 91]];
+let mode = 'both';
+function drawSlice(k) {
+  const t = k / (N - 1), d = img.data, off = (k * 131) % (W * W), sh = 0.35 * Math.sin(t * 9);
+  const act = B.filter(b => t >= b.t0 && t <= b.t1).map(b => { const [x, y] = b.f(t); return [x, y, b.r, b.r + perT(b.r)]; });
+  for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
+    const wx = (px / W - 0.5) * 2 * S, wy = (0.5 - py / W) * 2 * S, p = py * W + px, a = Math.atan2(wy, wx);
+    let c = Math.hypot(wx, wy) < R * (1 + 0.018 * Math.sin(5 * a + sh) + 0.008 * Math.sin(11 * a - sh)) ? 3 : 0;
+    for (const [cx, cy, r, rp] of act) { const dd = Math.hypot(wx - cx, wy - cy); if (dd < r) { c = 1; break; } if (dd < rp) c = 2; }
+    const f = fine[p + off], s = smooth[p];
+    let g = c === 0 ? 0.10 + 0.05 * f : c === 3 ? 0.50 + 0.22 * s + 0.12 * f : c === 2 ? 0.86 + 0.08 * f : 0.34 + 0.12 * s + 0.30 * f;
+    g = Math.max(0, Math.min(1, g)) * 255;
+    let r = g, gg = g, bb = g;
+    if (mode !== 'img' && c) { const [cr, cg, cb] = COL[c], al = mode === 'lab' ? 1 : 0.42; r = g + (cr - g) * al; gg = g + (cg - g) * al; bb = g + (cb - g) * al; }
+    else if (mode === 'lab') r = gg = bb = 8;
+    const q = p * 4; d[q] = r; d[q + 1] = gg; d[q + 2] = bb; d[q + 3] = 255;
+  }
+  sx.putImageData(img, 0, 0);
+}
+
+// ---- state ----
+const zIn = document.getElementById('z'), zv = document.getElementById('zv');
+let k = 212, kf = 212, drawn = -1, dir = 1, sweeping = !reduced;
+function setK(v) {
+  k = Math.round(v); zIn.value = k;
+  plane.position.z = zOf(k / (N - 1));
+  zv.textContent = `z ${k} · ${(k * 3 / (N - 1)).toFixed(3)} mm`;
+  zlab.textContent = `z ${k}`;
+}
+zIn.addEventListener('input', () => { sweeping = false; kf = +zIn.value; setK(kf); });
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.m; drawn = -1;
+  document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b));
+}));
+setK(k);
+
+function resize() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h;
+  const tall = w / h < 0.9, off = cam.position.clone().sub(ctl.target);
+  ctl.target.set(0, tall ? 1.2 : -1.1, 0);
+  cam.position.copy(ctl.target).add(off.setLength(tall ? 21 : 20));
+  cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(cv); resize();
+
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (sweeping) { kf += dir * 90 * dt; if (kf > 999) { kf = 999; dir = -1; } if (kf < 0) { kf = 0; dir = 1; } setK(kf); }
+  if (!preview && k !== drawn) { drawSlice(k); drawn = k; }
+  ctl.update();
+  renderer.render(scene, cam);
+  corner.set(S * 0.55, S, plane.position.z).project(cam);
+  zlab.style.left = (corner.x + 1) / 2 * cv.clientWidth + 'px';
+  zlab.style.top = (1 - corner.y) / 2 * cv.clientHeight + 'px';
+});
+</script>
 </body>
 </html>
