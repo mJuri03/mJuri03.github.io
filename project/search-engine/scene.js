@@ -1,10 +1,10 @@
-/* Search engine film: "Where's the signed copy?" in six short scenes.
+/* Search engine film: "Where's the signed copy?" in four short scenes.
    Same engine as the client search film: one clock drives everything; sleep() resolves against virtual time that only the
    pause button stops, a jump bumps the generation and rebuilds the stage, and #chapter=N&still fast-forwards to the end of
    scene N. Below 760px wide (or under 500px tall) the stage is 390x760 with its own layout (.mob).
-   The window's content comes from app.js on the invented index in data.js; "Try it yourself" mounts the full app there. */
+   Every file name, server and number in the window is made up for the demo. */
 (() => {
-const A = window.SEApp;
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,67 +51,44 @@ async function count(el, to, ms) {
   const n = Math.max(1, Math.round(ms / 40));
   for (let i = 1; i <= n; i++) { el.textContent = Math.round(to * (1 - Math.pow(1 - i / n, 3))).toLocaleString("en-US"); await sleep(40); }
 }
-function pos(el) { // stage-local box
-  const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
-  return { x: (r.left - s.left) / S, y: (r.top - s.top) / S, w: r.width / S, h: r.height / S };
-}
-const temp = (el, ms) => { stage.appendChild(el); setTimeout(() => el.remove(), ms); };
-function anim(el, frames, ms) { if (!C.ff && !RM && el.animate) el.animate(frames, { duration: ms, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" }); }
-async function moveCur(cur, x, y, ms = 900) {
-  cur.style.transitionDuration = ms + "ms, 400ms";
-  cur.style.transform = `translate(${x}px,${y}px)`;
-  await sleep(ms);
-}
-function placeCur(cur, x, y) { cur.style.transitionDuration = "0ms"; cur.style.transform = `translate(${x}px,${y}px)`; void cur.offsetWidth; }
-async function click(cur, host = stage) {
-  on(cur, "down"); await sleep(130); on(cur, "down", false);
-  if (C.ff) return;
-  const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(cur.style.transform);
-  if (!m) return;
-  const r = document.createElement("i");
-  r.className = "rip";
-  r.style.left = (+m[1] + 4) + "px"; r.style.top = (+m[2] + 3) + "px";
-  host.appendChild(r);
-  setTimeout(() => r.remove(), 700);
-}
-async function clickEl(el, dx = .5, dy = .5, ms = 900) {
-  const cur = $("#cur"), p = pos(el);
-  on(cur);
-  await moveCur(cur, p.x + p.w * dx, p.y + p.h * dy - 3, ms);
-  await click(cur);
-}
 
 /* ---------- build ---------- */
 const CAPS = [
   ["Where's the signed copy?", "The audit is on Friday. The newest approved SOP is somewhere in here."],
-  ["Type, and it's there.", "Results on every keystroke. 56 ms median over 11.4M files."],
-  ["Even the scans have text.", "Every page is read by a local vision model."],
-  ["Ask in plain words.", "A local agent searches, checks the folders, then answers with paths."],
-  ["Tested, not guessed.", "150 questions with known answers, run on the real index."],
-  ["Behind the screen.", "Every night, three shares become one index. Names and metadata only, on our own machines."],
+  ["Ask in plain words.", "The answer comes back with the matching words marked and every file cited."],
+  ["Behind the screen.", "A lead agent splits the question. One sub-agent per server searches its SQL index and its vector index at once."],
 ];
-// The real pipeline, with generic names. [node key, icon, title, facts]
-const FLOW = [
-  [["shares", "hard-drives", "Shares", ["Share A, B and C", "11.4M files, about 10 TB"]]],
-  [["crawl", "clock", "Nightly crawl", ["02:00 every night", "A folder is re-listed only if it changed, or anything in it changed in 30 days", "Full re-list every 7 days"]]],
-  [["snap", "database", "Snapshot", ["Per file: path, name, type, size, modified", "One SQLite listing per folder"]]],
-  [["index", "text-aa", "Name index", ["SQLite FTS5, built new, then swapped in", "A name match ranks 10x a folder match", "56 ms median over 11.4M"]],
-   ["text", "file-text", "Text extraction", ["PDF page by page. Empty, garbled or scanned pages go to the local vision model, retry once, then Tesseract", "Office and email via markitdown, 8 workers", "96% word F1 on 82 checked files"]]],
-  [["agent", "robot", "Agent", ["Local model only, cloud models refused", "search_files, list_folder, folder_stats", "Sees names and metadata, not contents"]]],
+// Behind the screen: the crawl pipeline, with generic names. [icon, title, fact]
+const PIPE = [
+  ["hard-drives", "Shares", "Server A, B, C. 11.4M files, 10 TB"],
+  ["clock", "Nightly crawl", "02:00. Only changed folders are re-read"],
+  ["database", "Snapshot", "Path, name, type, size, date per file"],
+  ["text-aa", "SQL index", "Names and codes. 56 ms median"],
+  ["graph", "Vector index", "Text in chunks. Scans read by a local vision model"],
+  ["robot", "Agents", "Lead agent, one sub-agent per server"],
 ];
-// [time, event, detail, node it lights up]
-const TRACE = [
-  ["02:00:00", "crawl.walk", "Share A, 412,880 folders", "crawl"],
-  ["02:47:31", "snapshot.write", "9,206 changed folders", "snap"],
-  ["03:10:12", "index.swap", "names.db, 11.4M rows", "index"],
-  ["03:26:48", "vision.read", "page 3, scanned", "text"],
-  ["09:14:05", "agent.search_files", "\"SOP-GRD-014\", 7 hits", "agent"],
+// Ask AI: a lead agent and one sub-agent per server, on the sample data.
+const PLAN = ["Find SOP-GRD-014 on every server", "Keep approved versions and signed copies", "Flag anything newer that is not approved"];
+const LANES = [
+  { srv: "Server A", gb: 182, ms: 2600, steps: [["sql.query", 'names MATCH "SOP-GRD-014"', "7 rows"], ["vector.search", '"approved, signed copy"', "12 chunks"]], chips: [[1, "v6 SIGNED.pdf", "p. 1"], [2, "v6.docx", "p. 4"]] },
+  { srv: "Server B", gb: 240, ms: 3200, steps: [["sql.query", 'path LIKE "QA/SOPs/%"', "3 rows"], ["vector.search", '"approved, signed copy"', "4 chunks"]], chips: [[3, "v7 DRAFT.docx", "p. 1"]] },
+  { srv: "Server C", gb: 96, ms: 1500, steps: [["sql.query", 'names MATCH "SOP-GRD-014"', "0 rows"], ["vector.search", '"approved, signed copy"', "0 above 0.7"]], chips: [] },
 ];
-const QUERY = "SOP grading", Q0 = ASK[0];
-const SIGNED = A.byPath("QA/SOPs/Approved/SOP-GRD-014/SOP-GRD-014 Image Grading v6 SIGNED.pdf");
-const row = (r, words) => `<li class="r"><i class="ph ph-${A.IC[r.ext]} fi ${r.ext}"></i><div class="rn"><b>${A.hl(r.name, words)}</b><span class="mono">${A.esc(r.folder)}</span></div><span class="rd mono">${r.date}</span></li>`;
+const CITE = { 1: 0, 2: 0, 3: 1 }; // citation number -> lane
+const ANS = [
+  ["signature", "ok", "Signed copy", "Scanned PDF with both signatures", "QA/SOPs/Approved/SOP-GRD-014/SOP-GRD-014 Image Grading v6 SIGNED.pdf", 1],
+  ["warning", "warn", "Newer draft, not approved", "Do not hand this one to the auditor", "QA/SOPs/Drafts/SOP-GRD-014 Image Grading v7 DRAFT.docx", 3],
+];
+// Ask view results: [icon, tone, title with <mark>, snippet with <mark>, path, cite, badge]
+const RES = [
+  ["signature", "ok", "<mark>SOP-GRD-014</mark> Image Grading v6 <mark>SIGNED</mark>.pdf", "\u2026version 6, <mark>approved</mark> by QA on Mar 3. <mark>Signed</mark> by the QA lead and the lab director\u2026", "Server A \u00b7 QA/SOPs/Approved/SOP-GRD-014/", 1, "Approved"],
+  ["file-doc", "ok", "<mark>SOP-GRD-014</mark> Image Grading v6.docx", "\u2026source file for the <mark>approved</mark> version 6, page 4: grading steps and sign-off table\u2026", "Server A \u00b7 QA/SOPs/Approved/SOP-GRD-014/", 2, "Source"],
+  ["warning", "warn", "<mark>SOP-GRD-014</mark> Image Grading v7 DRAFT.docx", "\u2026draft for review, not <mark>approved</mark>. No <mark>signatures</mark> yet\u2026", "Server B \u00b7 QA/SOPs/Drafts/", 3, "Not approved"],
+];
+const Q = "Newest approved SOP-GRD-014 and its signed copy?";
+const LEAD = "Version 6 is the newest approved version. A newer draft exists but has no approval yet.";
 function build() {
-  const hits = A.search(QUERY);
+  stage.classList.remove("wide");
   stage.innerHTML = `
   ${CAPS.map(([h, p], i) => `<div class="cp" data-i="${i}"><h2>${h}</h2><p>${p}</p></div>`).join("")}
   <div class="big">
@@ -120,50 +97,34 @@ function build() {
     <div class="bn"><b data-to="3" data-d="0" data-u="">0</b><span>shared drives</span></div>
   </div>
   <div class="win" id="win">
-    <div class="wt"><span class="lg"><i class="ph ph-magnifying-glass"></i></span><b>QMS</b><span class="crumb">Search</span><button class="back2" id="back2" type="button"><i class="ph ph-arrow-counter-clockwise"></i>Replay demo</button></div>
+    <div class="wt"><span class="lg"><i class="ph ph-magnifying-glass"></i></span><b>QMS</b><span class="crumb">Search</span></div>
     <div class="wb">
-      <div class="v" data-v="type">
-        <div class="sin"><i class="ph ph-magnifying-glass"></i><span class="q"></span></div>
-        <p class="st"></p>
-        <ol class="res"></ol>
-      </div>
-      <div class="v" data-v="open">
-        <ol class="res slim">${hits.rows.slice(0, 4).map(r => row(r, hits.words).replace('<li class="r"', `<li class="r${r === SIGNED ? " pick" : ""}"`)).join("")}</ol>
-        <aside class="pane">${A.pane(SIGNED)}</aside>
-      </div>
       <div class="v" data-v="ask">
         <div class="sin ask"><i class="ph ph-sparkle"></i><span class="q"></span><span class="go">Ask AI</span></div>
-        <ul class="stp">${Q0.steps.map(A.step).join("")}</ul>
-        <p class="lead">${A.esc(Q0.lead)}</p>
-        <div class="aw">${Q0.cards.slice(1).map(A.card).join("")}</div>
-      </div>
-      <div class="v" data-v="test">
-        <div class="tests">${ABOUT.test.map(([k, v, d]) => { const [a, b] = v.split("/"); return `<div class="tr"><b><em data-n="${a}">0</em>/${b}</b><div><strong>${k}</strong><span>${d}</span></div></div>`; }).join("")}</div>
-        <p class="loc"><i class="ph ph-lock-key"></i><span><b>Local models only.</b> Search, parsing and the agent run on our own machines. Nothing leaves the building.</span></p>
+        <div class="res"><p class="lead">${LEAD}</p>
+          ${RES.map(([ic, tone, ti, sn, p, n, bd]) => `<div class="rr ${tone}"><i class="ph ph-${ic}"></i><div><div class="rt"><b>${ti}</b><em class="bd">${bd}</em><span class="cite">${n}</span></div><p class="sn">${sn}</p><span class="lk mono">${esc(p)}</span></div></div>`).join("")}
+          <p class="rn">3 files of 518 GB searched across 3 servers. Local models only.</p></div>
       </div>
       <div class="v" data-v="flow">
-        <div class="flow">${FLOW.map((col, i) => `${i ? '<i class="ph ph-arrow-right fa"></i>' : ""}<div class="fcol">${col.map(([k, ic, t, facts]) => `<div class="fn" data-k="${k}"><b><i class="ph ph-${ic}"></i>${t}</b><ul>${facts.map(f => `<li>${f}</li>`).join("")}</ul></div>`).join("")}</div>`).join("")}</div>
-        <ol class="trace">${TRACE.map(([t, ev, d]) => `<li><span class="mono tt">${t}</span><code>${ev}</code><span>${d}</span></li>`).join("")}</ol>
-        <p class="next">Next: search inside documents, re-read changed files, a read_file tool.</p>
+        <div class="pipe">${PIPE.map(([ic, ti, f], i) => `${i ? '<i class="ph ph-arrow-right pa"></i>' : ""}<div class="pn"><b><i class="ph ph-${ic}"></i>${ti}</b><span>${f}</span></div>`).join("")}</div>
+        <div class="ag">
+          <div class="lc"><h4><i class="ph ph-robot"></i>Lead agent<em class="ls">plan</em></h4>
+            <ol class="plan">${PLAN.map(t => `<li>${t}</li>`).join("")}</ol>
+            <p class="srch">Sources</p><ul class="srcs"></ul></div>
+          <div class="lanes"><div class="lh"><b>Sub-agents</b><span><em class="tot">0</em> GB across 3 servers</span></div>
+            ${LANES.map((l, i) => `<div class="lane" data-i="${i}"><div class="lt"><b>Sub-agent ${i + 1} · ${l.srv}</b><span><em class="gb">0</em> GB</span></div><div class="bar"></div><ul>${l.steps.map(([t, a, r]) => `<li><code>${t}(${esc(a)})</code><span>${r}</span></li>`).join("")}</ul></div>`).join("")}</div>
+          <p class="mg">Merged, ranked, cited.</p>
+        </div>
       </div>
-      <div class="v" data-v="try" id="try"></div>
     </div>
   </div>
   <section id="end">
     <h2>The signed copy, in seconds.</h2>
     <p>A search engine and agent over 11.4 million files, on local models only.</p>
     <div class="recap"><div><b>56 ms</b><span>median search</span></div><div><b>96%</b><span>word F1 on scans</span></div><div><b>0</b><span>files sent outside</span></div></div>
-    <div class="ebtns"><button class="eb" id="replay2" type="button">Replay</button><button class="eb pri" id="try2" type="button">Try it yourself</button><a class="eb" href="../index.html">More projects</a></div>
+    <div class="ebtns"><button class="eb pri" id="replay2" type="button">Replay</button><a class="eb" href="../../index.html#work">More projects</a></div>
   </section>`;
   $("#replay2").onclick = () => { setUser(false); play(0); };
-  $("#back2").onclick = () => { setUser(false); play(0); };
-  $("#try2").onclick = () => {
-    setUser(true);
-    on(stage, "wide", false);
-    on(stage, "trying");
-    view("try");
-    A.mount($("#try"));
-  };
 }
 
 /* ---------- helpers ---------- */
@@ -175,12 +136,6 @@ async function countTo(el, ms) {
   const n = Math.max(1, Math.round(ms / 40));
   for (let i = 1; i <= n; i++) { el.textContent = f(to * (1 - Math.pow(1 - i / n, 3))); await sleep(40); }
 }
-function results(v, s) {
-  const { rows, words } = A.search(s);
-  $(".st", v).textContent = `${rows.length.toLocaleString("en-US")} match${rows.length === 1 ? "" : "es"}`;
-  $(".res", v).innerHTML = rows.slice(0, 6).map(r => row(r, words)).join("");
-}
-
 /* ---------- chapters ---------- */
 async function chProblem() {
   cap(0);
@@ -190,93 +145,57 @@ async function chProblem() {
   await all(...bn.map((b, i) => async () => { await sleep(i * 220); on(b); await countTo($("b", b), 1500); }));
   await sleep(2100);
 }
-async function chType() {
-  on($(".big"), "on", false); cap(1);
-  const v = $('.v[data-v="type"]'), q = $(".q", v);
-  view("type"); on($("#win"));
-  await sleep(500);
-  on($(".sin", v), "focus");
-  q.classList.add("caret");
-  for (const part of ["SOP", " grading"]) {
-    for (const ch of part) { q.textContent += ch; await sleep(75); }
-    results(v, q.textContent);
-    await sleep(380);
-  }
-  await sleep(2100);
-  q.classList.remove("caret");
-}
-async function chOpen() {
-  cap(2);
-  const v = $('.v[data-v="open"]');
-  view("open");
-  await sleep(450);
-  on($(".r.pick", v)); // the highlight lands on v6 SIGNED
-  await sleep(500);
-  on($(".pane", v));
-  await sleep(600);
-  on($(".route", v), "pulse");
-  await sleep(2900);
-}
 async function chAsk() {
-  cap(3);
+  on($(".big"), "on", false); on($("#win"), "on", false);
+  on(stage, "wide"); cap(1);
   const v = $('.v[data-v="ask"]'), q = $(".q", v);
   view("ask");
-  await sleep(350);
-  on($(".sin", v), "focus");
-  await type(q, Q0.q, 22);
+  await sleep(250); on($("#win"));
   await sleep(250);
-  on($(".go", v));
-  for (const li of $$(".sp", v)) {
-    on(li); await sleep(450);
-    on(li, "done"); $("em", li).textContent = A.tool(...Q0.steps[$$(".sp", v).indexOf(li)]);
-  }
+  on($(".sin", v), "focus");
+  await type(q, Q, 20);
   await sleep(200);
-  on($(".lead", v));
-  await sleep(300);
-  for (const c of $$(".ac", v)) { on(c, "on"); await sleep(320); }
-  await sleep(1700);
-}
-async function chTest() {
-  cap(4);
-  const v = $('.v[data-v="test"]');
-  view("test");
-  await sleep(350);
-  await all(...$$(".tr", v).map((t, i) => async () => { await sleep(i * 260); on(t); await count($("em", t), +$("em", t).dataset.n, 800); }));
-  await sleep(400); on($(".loc", v));
+  on($(".go", v)); await sleep(500);
+  on($(".lead", v)); await sleep(350);
+  for (const r of $$(".rr", v)) { on(r); await sleep(320); }
+  await sleep(300); on(v, "hl"); on($(".rn", v));
   await sleep(2400);
 }
 async function chFlow() {
   on($("#win"), "on", false);
   await sleep(350);
-  on(stage, "wide"); cap(5); view("flow");
+  on(stage, "wide"); cap(2); view("flow");
   await sleep(50); on($("#win"));
-  const v = $('.v[data-v="flow"]'), fn = k => $(`.fn[data-k="${k}"]`, v);
-  await sleep(400);
-  on(fn("shares"), "lit");
-  for (const [i, li] of $$(".trace li", v).entries()) {
-    $$(".fn.lit", v).forEach(n => on(n, "lit", false));
-    on(fn(TRACE[i][3]), "lit"); on(li);
-    await sleep(720);
-  }
-  await sleep(250); on($(".next", v));
-  await sleep(1300);
+  const v = $('.v[data-v="flow"]'), ls = $(".ls", v), tot = $(".tot", v);
+  await sleep(200);
+  for (const n of $$(".pn", v)) { on(n); await sleep(260); }
+  for (const li of $$(".plan li", v)) { on(li); await sleep(160); }
+  ls.textContent = "3 running";
+  const lane = async (l, i) => { // each server in parallel; they finish at different times
+    const el = $(`.lane[data-i="${i}"]`, v), steps = $$("li", el), gb = $(".gb", el);
+    on(el); $(".bar", el).style.transitionDuration = l.ms + "ms"; on($(".bar", el), "run");
+    await all(() => count(gb, l.gb, l.ms), async () => { for (const s of steps) { await sleep(l.ms / (steps.length + 1)); on(s); } });
+    on(el, "done");
+    for (const [n, f, pg] of l.chips) { $(".srcs", v).insertAdjacentHTML("beforeend", `<li style="order:${n}"><b>${n}</b>${f} <span>${pg}</span></li>`); await sleep(200); }
+  };
+  await all(() => count(tot, LANES.reduce((a, l) => a + l.gb, 0), Math.max(...LANES.map(l => l.ms))), ...LANES.map((l, i) => () => lane(l, i)));
+  ls.textContent = "merged"; on($(".mg", v));
+  await sleep(1400);
 }
 async function chEnd() {
-  cap(-1); on($("#win"), "on", false); on(stage, "wide", false);
-  await sleep(500);
+  cap(-1); on($("#win"), "on", false);
+  await sleep(150);
   const end = $("#end");
   on(end);
-  for (const el of $$("#end h2, #end p, #end .recap, #end .ebtns")) { await sleep(C.ff ? 0 : 260); on(el, "in"); }
+  for (const el of $$("#end h2, #end p, #end .recap, #end .ebtns")) { await sleep(C.ff ? 0 : 160); on(el, "in"); }
+  on(stage, "wide", false); // after the window has faded, so it does not jump
   await sleep(3800);
 }
 
 const CH = [
   { k: "The question", d: 5000, run: chProblem },
-  { k: "Search", d: 5300, run: chType },
-  { k: "Scans", d: 5000, run: chOpen },
   { k: "Ask AI", d: 6000, run: chAsk },
-  { k: "Tested", d: 5000, run: chTest },
-  { k: "Behind the screen", d: 6200, run: chFlow },
+  { k: "Behind the screen", d: 8800, run: chFlow },
   { k: "End", d: 5200, run: chEnd },
 ];
 

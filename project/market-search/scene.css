@@ -710,3 +710,9 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .qbox.focus{box-shadow:0 0 0 3px rgba(255,255,255,.35),0 24px 60px -24px rgba(4,4,70,.6)}
 #hero.docked .q.rv.on{transform:translateY(-380px) scale(.66);transition:transform 1s var(--ease)}
 .mob #hero.docked .q.rv.on{opacity:0;transform:translateY(-60px)}
+
+/* home-page preview */
+.pvw body{pointer-events:none}
+.pvw .hdr,.pvw .chap{display:none}
+.pvw .view{top:0;bottom:0}
+.mob.pvw .view{margin:0}

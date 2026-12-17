@@ -382,3 +382,9 @@ body{background:
 #stage:has(#end.on){background:transparent;box-shadow:none}
 #stage:has(#end.on) #top{opacity:0;visibility:hidden}
 #end .ban{background:transparent}
+
+/* home-page preview */
+.pvw body{pointer-events:none}
+.pvw .hdr,.pvw .chap{display:none}
+.pvw .view{top:0;bottom:0}
+.mob.pvw .view{margin:0}

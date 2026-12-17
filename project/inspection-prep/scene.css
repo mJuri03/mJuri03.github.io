@@ -549,3 +549,19 @@ html.mob,html.mob body{height:auto;overflow-x:hidden;overflow-y:auto}
 .mob #stage .own{gap:6px}
 .mob #stage .ra{grid-template-columns:104px 1fr auto;margin-bottom:9px}
 .mob #stage .ra .waf{grid-column:2;grid-row:1}
+
+/* home-page preview */
+.pv body{pointer-events:none}
+.pv .hdr,.pv .chap{display:none}
+.pv .view{top:0;bottom:0}
+.mob.pv .view{margin:0}
+
+/* 6 months to 4 days */
+#stage .cd{top:392px;align-items:flex-end}
+#stage .cd b{font-size:104px}
+#stage .cd b small{display:block;font:500 34px/1 var(--ui);letter-spacing:-.02em;color:rgba(255,255,255,.42);text-decoration:line-through;text-decoration-thickness:2px;margin-bottom:10px}
+#stage .cd span{padding-bottom:10px}
+.mob #stage .cd b{font-size:44px;white-space:nowrap}
+.mob #stage .cd{top:140px;gap:12px}
+.mob #stage .cd span{font-size:12.5px;padding-bottom:4px}
+.mob #stage .cd b small{font-size:20px;margin-bottom:6px}

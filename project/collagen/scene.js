@@ -7,6 +7,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = $("#stage"), chap = $(".chap"), html = document.documentElement;
+// Home-page preview (iframe or ?preview): no chrome, no clicks.
+if (/[?&]preview\b/.test(location.search) || window.self !== window.top) html.classList.add("pvw");
 let MOB = false, W = 1280, H = 760, S = 1;
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 /* ---------- clock ---------- */
@@ -139,7 +141,7 @@ function build() {
   <section class="lay" id="end"><div class="ban"><i class="ph ph-fish bigfish"></i>
     <h2 class="x">End-to-end consulting.</h2><p class="lede x">Market search, regulatory search, protocol and roadmap, from a fish collagen factory to Korea's beauty shelf.</p>
     <div class="rc x"><div><b>13</b><span>registered rivals mapped</span></div><div><b>33</b><span>Coupang products scraped</span></div><div><b>2</b><span>protocol languages</span></div><div><b>8</b><span>dossier parts</span></div></div>
-    <div class="ebtns x"><button class="eb" id="replay2">Replay</button><a class="eb ghost" href="../index.html">More projects</a></div>
+    <div class="ebtns x"><button class="eb" id="replay2">Replay</button><a class="eb ghost" href="../../index.html#work">More projects</a></div>
   </div></section>`;
   $("#replay2").onclick = () => { setUser(false); play(0); };
 }

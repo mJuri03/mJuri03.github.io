@@ -9,6 +9,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = $("#stage"), chap = $(".chap"), html = document.documentElement;
+// Home-page preview (iframe or ?preview): no chrome, no clicks.
+if (/[?&]preview\b/.test(location.search) || window.self !== window.top) html.classList.add("pvw");
 let MOB = false, W = 1280, H = 760, S = 1;
 addEventListener("error", e => { document.title = "ERR " + e.message; });
 addEventListener("unhandledrejection", e => { document.title = "ERR " + ((e.reason && e.reason.message) || e.reason); });
@@ -336,7 +338,7 @@ function build() {
     <div class="flow"><span class="fs">Search</span><i class="fa"></i><span class="fs">Qualify</span><i class="fa"></i><span class="fs">Reach out</span></div>
     <h2>Collaborate with your agents.</h2>
     <div class="recap"><div><b>${M.stats.pages.toLocaleString("en-US")}</b><span>Pages read</span></div><div><b>${PASS.length}</b><span>Leads matched</span></div><div><b>${M.people.length}</b><span>Contacts found</span></div><div><b>1</b><span>Email sent</span></div></div>
-    <div class="ebtns"><button class="ebtn" id="replay2">Replay<span>${ic("re")}</span></button><a class="ebtn ghost2" href="../index.html">More projects<span>${ic("arr")}</span></a></div>
+    <div class="ebtns"><button class="ebtn" id="replay2">Replay<span>${ic("re")}</span></button><a class="ebtn ghost2" href="../../index.html#work">More projects<span>${ic("arr")}</span></a></div>
   </div></section>
   <div class="cur" id="cur">${CURSOR("#0C0C24")}</div>
   <div class="toast"><i>${ic("ok")}</i>Follow-ups scheduled for next Tuesday</div>`;

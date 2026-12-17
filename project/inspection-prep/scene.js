@@ -8,6 +8,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = $("#stage"), chap = $(".chap"), html = document.documentElement;
+// Home-page preview (iframe or ?preview): no chrome, no clicks.
+if (/[?&]preview\b/.test(location.search) || window.self !== window.top) html.classList.add("pv");
 let MOB = false, W = 1280, H = 760, S = 1;
 
 /* ---------- clock ---------- */
@@ -108,7 +110,7 @@ function build() {
   const N = D.notice;
   stage.innerHTML =
   sc("s1", "The inspector arrives Monday.", "An FDA inspection notice reaches an imaging reading center.",
-    `<div class="cd rv"><b>4</b><span>days to get every record<br>complete, signed and on file.</span></div>
+    `<div class="cd rv"><b><small>6 months</small>4 days</b><span>to get every record<br>complete, signed and on file.<br>It usually takes 6 months.</span></div>
     <div class="win w1">${TB("Inbox")}<div class="wb">
       <div class="nh"><span class="nic">${ICON("envelope-simple")}</span><div><b>Inspection notice</b><span class="mono">${N.sent}</span></div></div>
       <h3 class="nsub">${N.subj}</h3>
@@ -153,11 +155,10 @@ function build() {
   `<section class="sc" id="end"><div class="ein">
     <h2 class="rv">Find the gaps before <br>the inspector does.</h2>
     <div class="stats rv"><div><b>${NDOCS}</b><span>documents read, <br>most important first</span></div><div><b>${GAPS}</b><span>numbered findings, <br>each with its source</span></div><div><b>${nOf("expired") + nOf("unsigned") + nOf("missing")}</b><span>records expired, <br>unsigned or missing</span></div></div>
-    <div class="ebtns rv"><button class="eb pri" id="tryb">Try it yourself</button><button class="eb" id="replay2">Replay</button><a class="eb" href="../index.html">More projects</a></div>
+    <div class="ebtns rv"><button class="eb pri" id="replay2">Replay</button><a class="eb" href="../../index.html#work">More projects</a></div>
     <p class="note rv">A design concept on sample data. It builds on the Auditor role of a document library agent that already does formal gap analysis.</p>
   </div></section>`;
   $("#replay2").onclick = () => jump(0);
-  $("#tryb").onclick = openTry;
 }
 
 /* ---------- helpers ---------- */

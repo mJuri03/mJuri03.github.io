@@ -7,6 +7,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = $("#stage"), chap = $(".chap"), html = document.documentElement;
+// Home-page preview (iframe or ?preview): no chrome, no clicks.
+if (/[?&]preview\b/.test(location.search) || window.self !== window.top) html.classList.add("pvw");
 let MOB = false, W = 1280, H = 760, S = 1;
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const fig = ([f, c], cls) => `<figure class="${cls} x"><img src="img/${f}.webp" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`;
@@ -156,7 +158,7 @@ function build() {
   <section class="lay" id="end"><div class="ban">
     <h2 class="x">From a falling number<br>to a pitch.</h2>
     <div class="rc x"><div><b>${T.trends.length - 1}</b><span>US search terms</span></div><div><b>${T.agents.length}</b><span>research agents</span></div><div><b>74</b><span>sources cited</span></div><div><b>${T.files.length}</b><span>files written</span></div></div>
-    <div class="ebtns x"><button class="eb" id="replay2">Replay</button><a class="eb ghost" href="../index.html">More projects</a></div>
+    <div class="ebtns x"><button class="eb" id="replay2">Replay</button><a class="eb ghost" href="../../index.html#work">More projects</a></div>
   </div></section>`;
   $("#replay2").onclick = () => { setUser(false); play(0); };
 }
