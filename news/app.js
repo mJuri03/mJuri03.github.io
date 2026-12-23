@@ -6,9 +6,24 @@ const LATEST = Object.keys(DATA.days).sort().at(-1) || new Date().toISOString().
 // every item from the last 30 days, newest day first, so the inbox can show saves from earlier days
 const ALL = [...new Map(Object.keys(DATA.days).sort().reverse().flatMap(k => DATA.days[k].map(s => [s.id, s]))).values()];
 
-const KEY = "morning.v1";
-const S = Object.assign({d:{},notes:{},at:{},hist:[]}, JSON.parse(localStorage.getItem(KEY) || "{}"));
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+// notes and swipes live in data/state.json so every device and visitor sees them.
+// Only a browser holding the GitHub token (Sync button) can write it; the newer copy wins on load.
+const KEY = "morning.v1", TOKEN = "morning.gh", API = "https://api.github.com/repos/mJuri03/mJuri03.github.io/contents/news/data/state.json";
+const SHARED = await get("data/state.json", {}), LOCAL = JSON.parse(localStorage.getItem(KEY) || "{}");
+const S = Object.assign({d:{},notes:{},at:{},hist:[]}, (SHARED.ts || 0) > (LOCAL.ts || 0) ? {...SHARED, vm:LOCAL.vm} : LOCAL);
+let pushT;
+const push = () => {
+  const t = localStorage.getItem(TOKEN); if (!t) return;
+  clearTimeout(pushT); pushT = setTimeout(async () => {
+    const h = {Authorization:`Bearer ${t}`, Accept:"application/vnd.github+json"};
+    const {vm, ...body} = S;
+    const sha = (await fetch(API, {headers:h, cache:"no-store"}).then(r => r.ok ? r.json() : {})).sha;
+    const r = await fetch(API, {method:"PUT", headers:h, body:JSON.stringify({message:"The Morning: notes", sha,
+      content:btoa(unescape(encodeURIComponent(JSON.stringify(body))))})}).catch(() => ({ok:false}));
+    syncLabel(r.ok ? "Saved online" : "Sync failed, tap to fix");
+  }, 4000);
+};
+const save = () => {S.ts = Date.now(); S.hist = S.hist.slice(-50); localStorage.setItem(KEY, JSON.stringify(S)); push()};
 let vm = S.vm || "cards", showAll = false, tab = "all", filter = "read", view = "news", itopic = "all", selId = null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -301,7 +316,7 @@ function go(v){
 }
 document.querySelectorAll(".secs button").forEach(b => b.onclick = () => go(b.dataset.v));
 $("#side").onclick = e => {
-  const b = e.target.closest("button"); if (!b || b.id === "export") return;
+  const b = e.target.closest("button"); if (!b || b.id === "export" || b.id === "sync") return;
   if (b.dataset.tp){itopic = b.dataset.tp; selId = null; return renderInbox()}
   if (b.dataset.ft) return;
   if (b.dataset.f){filter = b.dataset.f; itopic = "all"; selId = null}
@@ -323,6 +338,14 @@ $("#idetail").oninput = e => {
   $("#idetail .saved").textContent = "Saved " + new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
   const row = $(`.irow[data-id="${selId}"] .m`);
   if (row && !row.querySelector("i") && e.target.value) row.insertAdjacentHTML("beforeend", ` <i class="ph ph-note-pencil" title="Has notes"></i>`);
+};
+const syncLabel = t => $("#sync").lastChild.textContent = t;
+syncLabel(localStorage.getItem(TOKEN) ? "Notes are online" : "Save notes online");
+$("#sync").onclick = () => {
+  const t = prompt("Paste your GitHub token (fine-grained, Contents read and write on mJuri03.github.io). Leave empty to stop syncing.", "");
+  if (t === null) return;
+  t.trim() ? localStorage.setItem(TOKEN, t.trim()) : localStorage.removeItem(TOKEN);
+  syncLabel(t.trim() ? "Saving..." : "Save notes online"); save();
 };
 $("#export").onclick = () => {
   const md = ["# The Morning: notes", ""].concat(ALL.filter(s => S.d[s.id] || S.notes[s.id]).map(s =>

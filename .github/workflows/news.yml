@@ -25,7 +25,7 @@ jobs:
           git add news/data
           git diff --cached --quiet && exit 0
           git commit -m "The Morning: $(TZ=America/New_York date +%F)"
-          git push
+          git pull --rebase -q && git push
           # pushes made with the workflow token may not start a Pages build on their own
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
         env:

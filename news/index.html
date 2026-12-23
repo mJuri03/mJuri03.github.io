@@ -231,7 +231,7 @@ body:not([data-view="fda"]) #sfda{display:none}
 .tg.t-crl,.tg.t-warning,.tg.t-recall{border-color:var(--orange);color:var(--orange)}
 .tg.t-guidance,.tg.t-adcomm{border-color:var(--blue);color:var(--blue)}
 body.app .topin{max-width:none;padding:0 22px}
-.side .sexp{margin-top:auto;color:var(--muted);font-size:13px}
+.side .sexp{margin-top:auto;color:var(--muted);font-size:13px}.side .sexp+.sexp{margin-top:0}
 .inbox{display:grid;grid-template-columns:340px minmax(0,1fr);height:100%}
 .ilist{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .ilhead{display:flex;align-items:baseline;gap:10px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
@@ -419,6 +419,7 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
       <button data-go="ints"><i class="ph ph-chart-bar"></i>Interests</button>
       <div id="stopics"></div>
       <div id="sfda"></div>
+      <button class="sexp" id="sync"><i class="ph ph-cloud-arrow-up"></i>Save notes online</button>
       <button class="sexp" id="export"><i class="ph ph-download-simple"></i>Export notes</button>
     </aside>
     <section class="view on" data-v="deck" id="deckview">
