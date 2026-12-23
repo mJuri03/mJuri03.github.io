@@ -149,12 +149,11 @@ function renderInbox(){
     ${kick(s)}
     <h2>${esc(s.h)}</h2>
     <p class="what">${esc(s.what)}</p>
-    <h3>Why you'd care</h3><p class="why">${esc(s.why)}</p>
-    <div class="term"><span class="mono">Word to know</span><b>${esc(s.term[0])}</b><span>${esc(s.term[1])}</span></div>
-    <h3>Why this matters to you</h3>
+    <h3>Why this matters to you</h3><p class="why">${esc(s.why)}</p>
     <dl class="mebox"><dt>Your goal</dt><dd class="goal">${esc(s.me.goal)}</dd>
       ${s.me.to.length ? `<dt>Links to</dt><dd class="chips">${s.me.to.map(x => `<span>${esc(x)}</span>`).join("")}</dd>` : ""}
       <dt>Try this</dt><dd>${esc(s.me.try)}</dd></dl>
+    <div class="term"><span class="mono">Word to know</span><b>${esc(s.term[0])}</b><span>${esc(s.term[1])}</span></div>
     <h3>Notes</h3>
     <textarea placeholder="Notes, questions, what to look up next">${esc(S.notes[s.id] || "")}</textarea>
     <span class="saved mono"></span>
