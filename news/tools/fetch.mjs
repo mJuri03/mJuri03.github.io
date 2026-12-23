@@ -83,7 +83,9 @@ const all = [...new Map([...(store.days[TODAY] || []), ...fresh].map(i => [i.id,
 const lesson = all.findIndex(i => i.t === "learn"); if (lesson > 0) all.unshift(...all.splice(lesson, 1));
 const per = {}, picks = [], rest = [];
 for (const i of all) (picks.length < cfg.picks && (per[GROUP[i.t]] = (per[GROUP[i.t]] || 0) + 1) <= (GROUP[i.t] === "ai" ? 4 : 3) ? picks : rest).push(i);
-store.days[TODAY] = [...picks, ...rest].slice(0, cfg.keepPerDay).map((i, n) => ({...i, pick: n < picks.length}));
+// the rest of the day keeps at most 4 per topic, so one busy topic can't push the others out
+const kept = {}, more = rest.filter(i => (kept[i.t] = (kept[i.t] || 0) + 1) <= 4);
+store.days[TODAY] = [...picks, ...more].slice(0, cfg.keepPerDay).map((i, n) => ({...i, pick: n < picks.length}));
 for (const d of Object.keys(store.days)) if (d < ago(30)) delete store.days[d];
 store.updated = new Date().toISOString();
 

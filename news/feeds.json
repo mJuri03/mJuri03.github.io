@@ -1,7 +1,7 @@
 {
   "picks": 10,
   "perQuery": 4,
-  "keepPerDay": 30,
+  "keepPerDay": 40,
   "skipDomains": [
     "americanbankingnews.com",
     "marketbeat.com",
