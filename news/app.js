@@ -23,6 +23,7 @@ const push = () => {
     syncLabel(r.ok ? "Saved online" : "Sync failed, tap to fix");
   }, 4000);
 };
+for (const k in S.d) if (S.d[k] === "follow") S.d[k] = "read"; // Follow up merged into To read
 const save = () => {S.ts = Date.now(); S.hist = S.hist.slice(-50); localStorage.setItem(KEY, JSON.stringify(S)); push()};
 let vm = S.vm || "cards", showAll = false, tab = "all", filter = "read", view = "news", itopic = "all", selId = null;
 const $ = s => document.querySelector(s);
@@ -91,7 +92,7 @@ function renderDeck(){
   renderTable();
 }
 
-const ST2 = {read:"To read", follow:"Follow up", skip:"Skipped", done:"Read"};
+const ST2 = {read:"To read", skip:"Skipped", done:"Read"};
 function renderTable(){
   $("#deckview").classList.toggle("tmode", vm === "table");
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.vm === vm));
@@ -105,15 +106,15 @@ function renderTable(){
       <td><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.h)}</a></b><small>${esc(s.what)}</small></td>
       <td class="c-src"><span class="src">${esc(s.src)}<span>${s.kind}${s.kind==="Preprint"?", not peer reviewed":""} · ${s.min} min</span></span></td>
       <td><div class="ra">${st ? `<span class="tg ${st}">${ST2[st]}</span><button data-r="undo" title="Undo"><i class="ph ph-arrow-counter-clockwise"></i></button>`
-        : `<button data-r="skip" title="Skip"><i class="ph ph-x"></i></button><button data-r="follow" title="Follow up"><i class="ph ph-bookmark-simple"></i></button><button data-r="read" title="Read"><i class="ph ph-arrow-right"></i></button>`}</div></td>
+        : `<button data-r="skip" title="Skip"><i class="ph ph-x"></i></button><button data-r="read" title="Read"><i class="ph ph-arrow-right"></i></button>`}</div></td>
     </tr>`}).join("")}</tbody></table>`;
 }
 
-const FOLDER = {read:"To read", follow:"Follow up", done:"Read"};
+const FOLDER = {read:"To read", done:"Read"};
 function renderInbox(){
-  const counts = {read:0,follow:0,done:0};
+  const counts = {read:0,done:0};
   Object.values(S.d).forEach(v => v in counts && counts[v]++);
-  $("#nInbox").textContent = (counts.read + counts.follow) || "";
+  $("#nInbox").textContent = counts.read || "";
   document.querySelectorAll("#side button[data-go]").forEach(b => {
     b.classList.toggle("on", b.dataset.go === view && (view !== "inbox" || b.dataset.f === filter));
     if (b.dataset.f) b.querySelector("span").textContent = counts[b.dataset.f] || "";
@@ -135,14 +136,13 @@ function renderInbox(){
       <b>${esc(s.h)}</b>
       <span class="m">${s.kind} · ${s.min} min${S.notes[s.id] ? ` <i class="ph ph-note-pencil" title="Has notes"></i>` : ""}</span>
     </button></li>`).join("")
-    : `<li class="none">${{read:"Swipe right on a story or paper to save it here.",follow:"Swipe up to follow up on it later.",done:"Nothing read yet. Mark a saved story read when you finish it."}[filter]}</li>`;
+    : `<li class="none">${{read:"Swipe right on a story or paper to save it here.",done:"Nothing read yet. Mark a saved story read when you finish it."}[filter]}</li>`;
   const s = ALL.find(x => x.id === selId);
   $("#idetail").innerHTML = !s ? `<div class="none">Nothing selected.</div>` : `<div class="dwrap" data-id="${s.id}">
     <div class="tools">
       <button class="iback"><i class="ph ph-caret-left"></i>Back</button>
       <a class="pri" href="${esc(s.url)}" target="_blank" rel="noopener"><i class="ph ph-arrow-up-right"></i>Open source</a>
       ${filter !== "done" ? `<button data-m="done"><i class="ph ph-check"></i>Mark read</button>` : `<button data-m="read"><i class="ph ph-arrow-counter-clockwise"></i>Back to To read</button>`}
-      ${filter !== "follow" ? `<button data-m="follow"><i class="ph ph-bookmark-simple"></i>Follow up</button>` : ""}
       <button data-m="del"><i class="ph ph-trash"></i>Remove</button>
     </div>
     ${kick(s)}
@@ -161,11 +161,11 @@ function renderInbox(){
 }
 
 // calendar
-const ST = {done:"Read", read:"To read", follow:"Follow up", skip:"Skipped", new:"Not seen"};
-const ORDER = ["done","read","follow","skip","new"];
+const ST = {done:"Read", read:"To read", skip:"Skipped", new:"Not seen"};
+const ORDER = ["done","read","skip","new"];
 let cm = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), sel = TK;
 const dayItems = k => (DATA.days[k] || []).map(s => ({t:s.t, h:s.h, st:S.d[s.id]||"new", note:S.notes[s.id]||"", paper:!!s.q}));
-const tally = items => {const c = {in:items.length,done:0,read:0,follow:0,skip:0,new:0,notes:0}; items.forEach(i => {c[i.st]++; if (i.note) c.notes++}); return c};
+const tally = items => {const c = {in:items.length,done:0,read:0,skip:0,new:0,notes:0}; items.forEach(i => {c[i.st]++; if (i.note) c.notes++}); return c};
 
 function renderCal(){
   const y = cm.getFullYear(), m = cm.getMonth(), days = new Date(y, m+1, 0).getDate(), lead = (cm.getDay()+6)%7;
@@ -173,7 +173,7 @@ function renderCal(){
   const keys = Array.from({length:days}, (_,i) => dkey(new Date(y, m, i+1)));
   const month = tally(keys.flatMap(dayItems));
   let streak = 0; for (let d = new Date(TODAY); tally(dayItems(dkey(d))).done; d.setDate(d.getDate()-1)) streak++;
-  $("#stats").innerHTML = [[month.in,"Came in","ph-tray-arrow-down"],[month.done,"Read","ph-check-circle ok"],[month.read+month.follow,"Saved for later","ph-bookmark-simple acc"],[month.skip,"Skipped","ph-x"],[month.new,"Not seen","ph-eye-slash"],[streak,"Days in a row","ph-fire warn"]]
+  $("#stats").innerHTML = [[month.in,"Came in","ph-tray-arrow-down"],[month.done,"Read","ph-check-circle ok"],[month.read,"Saved for later","ph-bookmark-simple acc"],[month.skip,"Skipped","ph-x"],[month.new,"Not seen","ph-eye-slash"],[streak,"Days in a row","ph-fire warn"]]
     .map(([n,l,ic]) => `<div><i class="ph ${ic}"></i><b>${n}</b><span>${l}</span></div>`).join("");
   const dows = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<div class="dow mono">${d}</div>`).join("");
   const blanks = Array.from({length:lead}, () => `<div class="day off"></div>`).join("");
@@ -252,10 +252,10 @@ function renderInts(){
 
 const render = () => {renderTabs(); renderDeck(); renderInbox(); renderFDA(); renderCal(); renderInts()};
 
-const STAMP = {read:["Read","#2f5bd3"], skip:["Skip","#9a9aa5"], follow:["Follow up","#c2410c"]};
+const STAMP = {read:["Read","#2f5bd3"], skip:["Skip","#9a9aa5"]};
 function decide(a, card = $('#deck .card[data-depth="0"]')){
   if (!card) return;
-  const out = {read:"translate(140%,0) rotate(14deg)", skip:"translate(-140%,0) rotate(-14deg)", follow:"translate(0,-130%)"}[a];
+  const out = {read:"translate(140%,0) rotate(14deg)", skip:"translate(-140%,0) rotate(-14deg)"}[a];
   const st = card.querySelector(".stamp"); st.textContent = STAMP[a][0]; st.style.color = STAMP[a][1]; st.style.opacity = 1;
   card.classList.remove("drag"); card.style.transform = out; card.style.opacity = 0;
   S.d[card.dataset.id] = a; S.at[card.dataset.id] = TK; S.hist.push(card.dataset.id); save();
@@ -269,14 +269,13 @@ function drag(card){
   card.onpointermove = e => {
     if (!on) return;
     dx = e.clientX - x0; dy = e.clientY - y0;
-    card.style.transform = `translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/22}deg)`;
-    const a = dy < -80 && Math.abs(dy) > Math.abs(dx) ? "follow" : dx > 0 ? "read" : "skip";
+    card.style.transform = `translate(${dx}px,0) rotate(${dx/22}deg)`;
+    const a = dx > 0 ? "read" : "skip";
     st.textContent = STAMP[a][0]; st.style.color = STAMP[a][1];
-    st.style.opacity = Math.min(Math.max(Math.abs(dx), -dy) / 110, 1);
+    st.style.opacity = Math.min(Math.abs(dx) / 110, 1);
   };
   card.onpointerup = card.onpointercancel = () => {
     if (!on) return; on = false;
-    if (dy < -90 && Math.abs(dy) > Math.abs(dx)) return decide("follow", card);
     if (Math.abs(dx) > 110) return decide(dx > 0 ? "read" : "skip", card);
     card.classList.remove("drag"); card.style.transform = ""; st.style.opacity = 0;
   };
@@ -292,7 +291,7 @@ addEventListener("keydown", e => {
     return;
   }
   if (!$("#deckview").classList.contains("on")) return;
-  const a = {ArrowRight:"read", ArrowLeft:"skip", ArrowUp:"follow"}[e.key];
+  const a = {ArrowRight:"read", ArrowLeft:"skip"}[e.key];
   if (a){e.preventDefault(); decide(a)}
 });
 $("#seg").onclick = e => {const b = e.target.closest("[data-vm]"); if (b){vm = S.vm = b.dataset.vm; save(); renderTable()}};

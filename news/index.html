@@ -11,9 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Outfit:wght@700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <style>
-/* three accents only: blue = read and main actions, orange = follow up and warnings, green = done and approvals */
+/* three accents only: blue = read and main actions, orange = warnings, green = done and approvals */
 :root{--blue:#2f5bd3;--orange:#c2410c;--green:#15803d;--cobalt:#0c0c0f;--ink:#16161a;--muted:#6a6a75;--line:#e6e6ea;--soft:#f4f4f6;
-  --s-done:var(--green);--s-read:var(--blue);--s-follow:var(--orange);--s-skip:#dcdce2;
+  --s-done:var(--green);--s-read:var(--blue);--s-skip:#dcdce2;
   --sans:"Geist",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;--serif:"Source Serif 4",Georgia,serif;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100dvh;color:#fff;font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;
@@ -85,7 +85,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tbl .ra button{display:grid;place-items:center;width:32px;height:32px;font-size:16px;color:var(--muted);background:var(--soft)}
 .tbl .ra button:hover{color:var(--ink);background:#e6e6ea}
 .tbl .ra button[data-r="read"]:hover{background:var(--blue);color:#fff}
-.tbl .ra button[data-r="follow"]:hover{background:var(--orange);color:#fff}
 .tbl .ra .tg{align-self:center}
 .card{position:absolute;inset:0;display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:#fff;border:1px solid var(--line);
   transition:transform .45s var(--ease),opacity .45s var(--ease);user-select:none;cursor:grab}
@@ -147,7 +146,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .empty span{color:var(--muted)}
 
 /* actions */
-.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:20px 28px 10px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:20px 28px 10px}
 .act{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:15px;font-weight:500;background:var(--soft);transition:background .2s}
 .act:hover{background:#e9e9ed}
 .act.pri{background:var(--blue);color:#fff}
@@ -177,7 +176,7 @@ body.app .side{display:flex;flex-direction:column;gap:1px;padding:14px 10px;back
 .side button span{margin-left:auto;font:500 11px var(--mono);color:var(--muted)}
 .side .dot{width:7px;height:7px;border-radius:50%;background:#c4c4cc;margin:0 4px}
 .side button.on .dot{background:var(--blue)}
-.side [data-f="read"] i{color:var(--blue)}.side [data-f="follow"] i{color:var(--orange)}.side [data-f="done"] i{color:var(--green)}
+.side [data-f="read"] i{color:var(--blue)}.side [data-f="done"] i{color:var(--green)}
 #stopics{display:flex;flex-direction:column;gap:1px}
 body:not([data-view="inbox"]) #stopics{display:none}
 #sfda{display:flex;flex-direction:column;gap:1px}
@@ -305,7 +304,6 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
 .tg{justify-self:start;padding:3px 7px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .tg.done{border-color:var(--green);background:var(--green);color:#fff}
 .tg.read{border-color:var(--blue);color:var(--blue)}
-.tg.follow{border-color:var(--orange);color:var(--orange)}
 .dlist li b{display:block;font-weight:500;font-size:15px}
 .dlist li span.k{color:var(--muted);font-size:13px}
 .dlist li .nt{color:var(--muted);font-size:13px;font-style:italic}
@@ -357,7 +355,7 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
   .card .what{font-size:15px;-webkit-line-clamp:3}.card .why{font-size:14px;-webkit-line-clamp:2}.card h3{margin-top:10px}.term{margin-top:auto}
   .term{padding:10px 12px;font-size:13.5px;gap:2px 12px}.term .mono{display:none}.term{grid-template-columns:1fr}.term>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .stamp{top:14px;right:14px}
-  .acts{grid-template-columns:46px 1fr 1fr 1fr;padding:12px 12px 14px}.act{padding:13px 6px;font-size:14.5px;gap:8px}.act kbd,.act[data-a] i{display:none}.act{white-space:nowrap}.act.un{display:flex}
+  .acts{grid-template-columns:46px 1fr 1fr;padding:12px 12px 14px}.act{padding:13px 6px;font-size:14.5px;gap:8px}.act kbd,.act[data-a] i{display:none}.act{white-space:nowrap}.act.un{display:flex}
   .foot{display:none}
   /* inbox */
   body.app .panel{display:block;height:auto;min-height:calc(100dvh - 52px)}body.app .topin{padding:0 12px}
@@ -411,7 +409,6 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
     <aside class="side" id="side">
       <div class="sh mono">Inbox</div>
       <button data-go="inbox" data-f="read"><i class="ph ph-tray"></i>To read<span></span></button>
-      <button data-go="inbox" data-f="follow"><i class="ph ph-bookmark-simple"></i>Follow up<span></span></button>
       <button data-go="inbox" data-f="done"><i class="ph ph-check-circle"></i>Read<span></span></button>
       <div class="sh mono">Tracker</div>
       <button data-go="fda"><i class="ph ph-seal-check"></i>FDA tracker</button>
@@ -430,7 +427,6 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
       <div class="acts">
         <button class="act un" aria-label="Undo"><i class="ph ph-arrow-counter-clockwise"></i></button>
         <button class="act" data-a="skip"><i class="ph ph-x"></i>Skip<kbd>&larr;</kbd></button>
-        <button class="act" data-a="follow"><i class="ph ph-bookmark-simple"></i>Follow up<kbd>&uarr;</kbd></button>
         <button class="act pri" data-a="read"><i class="ph ph-arrow-right"></i>Read<kbd>&rarr;</kbd></button>
       </div>
       <div class="foot mono"><span id="more"></span><button id="undo">Undo</button></div>
@@ -479,7 +475,6 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
         <div class="legend mono">
           <span><i style="background:var(--s-done)"></i>Read</span>
           <span><i style="background:var(--s-read)"></i>To read</span>
-          <span><i style="background:var(--s-follow)"></i>Follow up</span>
           <span><i style="background:var(--s-skip)"></i>Skipped</span>
           <span><i style="background:var(--soft);outline:1px solid var(--line)"></i>Not seen</span>
         </div>
