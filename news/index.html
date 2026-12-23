@@ -60,7 +60,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .view{display:none}.view.on{display:block}
 
 /* card stack */
-.deck{position:relative;height:500px;margin:14px 28px 0;touch-action:none}
+.deck{position:relative;height:560px;margin:14px 28px 0;touch-action:none}
 .vbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px 0}
 .vbar .mono{color:var(--muted);font-size:11px}
 .seg{display:flex;gap:2px;padding:2px;background:var(--soft)}
@@ -136,6 +136,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .profile textarea:focus{border-color:#111114;background:#fff}
 .card h3{margin-top:16px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .card .why{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:4px;font-size:15px;color:#33333b;max-width:60ch}
+.go{display:flex;align-items:center;gap:10px;margin-top:10px;padding:11px 16px;border:1px solid var(--line);color:var(--blue);font-size:14px;font-weight:500;transition:background .2s}.go:hover{background:var(--soft)}.go span{color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.go i{margin-left:auto}
 .term{margin-top:auto;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:14px 16px;background:var(--soft);font-size:14px}
 .term .mono{grid-row:span 2;align-self:start;padding-top:3px;font-size:11px;color:var(--muted)}
 .term b{font-weight:600}
@@ -353,6 +354,7 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
   .me{padding:16px 16px 18px;gap:10px}.me dl{grid-template-columns:76px 1fr;gap:10px 12px}.me dd{font-size:14px}.me dd.goal{font-size:18px}.mebtn{margin-top:10px}.profile textarea{font-size:16px}
   .card .what,.card .why{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
   .card .what{font-size:15px;-webkit-line-clamp:3}.card .why{font-size:14px;-webkit-line-clamp:2}.card h3{margin-top:10px}.term{margin-top:auto}
+  .card .term{display:none}.go{margin-top:auto;padding:10px 12px}
   .term{padding:10px 12px;font-size:13.5px;gap:2px 12px}.term .mono{display:none}.term{grid-template-columns:1fr}.term>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .stamp{top:14px;right:14px}
   .acts{grid-template-columns:46px 1fr 1fr;padding:12px 12px 14px}.act{padding:13px 6px;font-size:14.5px;gap:8px}.act kbd,.act[data-a] i{display:none}.act{white-space:nowrap}.act.un{display:flex}

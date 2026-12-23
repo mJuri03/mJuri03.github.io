@@ -74,6 +74,7 @@ function renderDeck(){
       <button class="mebtn">Why does this matter to me? <i class="ph ph-arrow-right"></i></button>
       <p class="why">${esc(s.why)}</p>
       <div class="term"><span class="mono">Word to know</span><b>${esc(s.term[0])}</b><span>${esc(s.term[1])}</span></div>
+      <a class="go" href="${esc(s.url)}" target="_blank" rel="noopener">Read full article<span>${esc(s.src.split(" · ")[0])}</span><i class="ph ph-arrow-up-right"></i></a>
       </div>
       <div class="me">
         <header class="mono">Why this matters to you<button class="meclose" aria-label="Close"><i class="ph ph-x"></i></button></header>
