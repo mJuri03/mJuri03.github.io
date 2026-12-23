@@ -1,0 +1,61 @@
+{
+  "picks": 10,
+  "perQuery": 4,
+  "keepPerDay": 30,
+  "skipDomains": ["americanbankingnews.com", "marketbeat.com", "tickerreport.com", "etfdailynews.com", "defenseworld.net"],
+  "goals": ["Use AI tools better every day", "Grow as a computer vision scientist", "Get better at AI for regulated work", "Bring new studies to the reading center", "Speak with more confidence", "Manage time and energy", "Explain your work simply", "Understand money basics"],
+  "projects": ["Anomaly grading tool", "Segmentation review", "Guttae grading", "Deviation Summarizer", "CAPA agent", "Regulation advisor", "Inspection prep", "Document search engine", "Doc versions", "Client finder", "Study Hub", "Planner", "Meeting agents", "QMS"],
+  "topics": {
+    "eye": [
+      {"q": "ophthalmology clinical trial results or new eye drug trial", "category": "news", "days": 3},
+      {"q": "retina or cornea therapy trial news, wet AMD, geographic atrophy, Fuchs dystrophy", "category": "news", "days": 3}
+    ],
+    "bio": [
+      {"q": "biotech news: clinical trial readout, funding, or deal", "category": "news", "days": 2}
+    ],
+    "fda": [
+      {"q": "FDA approves or rejects a drug or device", "category": "news", "days": 2},
+      {"q": "FDA guidance or policy on AI, clinical trials or data integrity", "category": "news", "days": 7}
+    ],
+    "img": [
+      {"q": "medical imaging AI: segmentation, foundation model, or FDA-cleared imaging algorithm", "category": "news", "days": 7}
+    ],
+    "agent": [
+      {"q": "new large language model release or update", "category": "news", "days": 3},
+      {"q": "Anthropic Claude news, new features or how to use it", "days": 7},
+      {"q": "AI agent experiment: an AI left to run a real task, business or simulation, and what happened", "days": 14},
+      {"q": "AI agents or LLMs used in regulated industries, pharma, GxP or clinical trials", "category": "news", "days": 7}
+    ],
+    "learn": [
+      {"q": "clear explainer video on how machine learning or neural networks work", "domains": ["youtube.com"], "days": 60}
+    ],
+    "money": [
+      {"q": "stock market or investing explained simply for beginners", "category": "news", "days": 3},
+      {"q": "biotech stock moves after trial results or FDA decision", "category": "news", "days": 3}
+    ],
+    "self": [
+      {"q": "practical advice on habits, focus, decisions or being a better colleague", "days": 7},
+      {"q": "how to improve public speaking or communication skills at work", "days": 14}
+    ]
+  },
+  "papers": [
+    {"name": "Cornea cell AI", "t": "img", "q": "deep learning segmentation of corneal endothelium or specular microscopy, endothelial cell density"},
+    {"name": "Retina models", "t": "img", "q": "foundation model or self-supervised learning for retina OCT or fundus images"},
+    {"name": "Human-in-the-loop", "t": "img", "q": "human-in-the-loop medical image segmentation, uncertainty, reader study"},
+    {"name": "Agents in regulated work", "t": "agent", "q": "LLM agents for regulatory documents, GxP, clinical trial documents or audits"}
+  ],
+  "paperDays": 21,
+  "fda": {
+    "queries": [
+      {"q": "FDA news release", "domains": ["fda.gov"], "days": 14},
+      {"q": "FDA complete response letter or advisory committee vote", "category": "news", "days": 14},
+      {"q": "FDA warning letter or recall", "category": "news", "days": 14},
+      {"q": "FDA ophthalmology approval or decision", "category": "news", "days": 21}
+    ],
+    "upcoming": {"q": "upcoming FDA PDUFA target action date or advisory committee meeting", "category": "news", "days": 30}
+  },
+  "watch": [
+    {"name": "AURN001 corneal cell therapy", "who": "Aurion Biotech", "steps": ["Trial", "Filed", "In review", "Decision"], "at": 0, "next": "Phase 3 trial under way"},
+    {"name": "EO2002 magnetic cell therapy", "who": "Emmecell", "steps": ["Trial", "Filed", "In review", "Decision"], "at": 0, "next": "First patient dosed in the EMERALD study"}
+  ]
+}
