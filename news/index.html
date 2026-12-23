@@ -147,7 +147,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .empty span{color:var(--muted)}
 
 /* actions */
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:20px 28px 10px}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:20px 28px 10px}
 .act{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;font-size:15px;font-weight:500;background:var(--soft);transition:background .2s}
 .act:hover{background:#e9e9ed}
 .act.pri{background:var(--blue);color:#fff}
@@ -357,7 +357,7 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
   .card .term{display:none}.go{margin-top:auto;padding:10px 12px}
   .term{padding:10px 12px;font-size:13.5px;gap:2px 12px}.term .mono{display:none}.term{grid-template-columns:1fr}.term>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .stamp{top:14px;right:14px}
-  .acts{grid-template-columns:46px 1fr 1fr;padding:12px 12px 14px}.act{padding:13px 6px;font-size:14.5px;gap:8px}.act kbd,.act[data-a] i{display:none}.act{white-space:nowrap}.act.un{display:flex}
+  .acts{grid-template-columns:46px 1fr 1fr 1fr;padding:12px 12px 14px}.act{padding:13px 6px;font-size:14.5px;gap:8px}.act kbd,.act[data-a] i{display:none}.act{white-space:nowrap}.act.un{display:flex}
   .foot{display:none}
   /* inbox */
   body.app .panel{display:block;height:auto;min-height:calc(100dvh - 52px)}body.app .topin{padding:0 12px}
@@ -410,6 +410,7 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
   <div class="panel">
     <aside class="side" id="side">
       <div class="sh mono">Inbox</div>
+      <button data-go="inbox" data-f="all"><i class="ph ph-stack"></i>All<span></span></button>
       <button data-go="inbox" data-f="read"><i class="ph ph-tray"></i>To read<span></span></button>
       <button data-go="inbox" data-f="done"><i class="ph ph-check-circle"></i>Read<span></span></button>
       <div class="sh mono">Tracker</div>
@@ -428,8 +429,9 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
       <div class="tbl" id="tbl"></div>
       <div class="acts">
         <button class="act un" aria-label="Undo"><i class="ph ph-arrow-counter-clockwise"></i></button>
-        <button class="act" data-a="skip"><i class="ph ph-x"></i>Skip<kbd>&larr;</kbd></button>
-        <button class="act pri" data-a="read"><i class="ph ph-arrow-right"></i>Read<kbd>&rarr;</kbd></button>
+        <button class="act" data-a="done"><i class="ph ph-check"></i>Read<kbd>&larr;</kbd></button>
+        <button class="act" data-a="skip"><i class="ph ph-x"></i>Skip<kbd>&uarr;</kbd></button>
+        <button class="act pri" data-a="read"><i class="ph ph-tray"></i>To read<kbd>&rarr;</kbd></button>
       </div>
       <div class="foot mono"><span id="more"></span><button id="undo">Undo</button></div>
     </section>

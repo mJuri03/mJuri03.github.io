@@ -107,20 +107,20 @@ function renderTable(){
       <td><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.h)}</a></b><small>${esc(s.what)}</small></td>
       <td class="c-src"><span class="src">${esc(s.src)}<span>${s.kind}${s.kind==="Preprint"?", not peer reviewed":""} · ${s.min} min</span></span></td>
       <td><div class="ra">${st ? `<span class="tg ${st}">${ST2[st]}</span><button data-r="undo" title="Undo"><i class="ph ph-arrow-counter-clockwise"></i></button>`
-        : `<button data-r="skip" title="Skip"><i class="ph ph-x"></i></button><button data-r="read" title="Read"><i class="ph ph-arrow-right"></i></button>`}</div></td>
+        : `<button data-r="done" title="Already read"><i class="ph ph-check"></i></button><button data-r="skip" title="Skip"><i class="ph ph-x"></i></button><button data-r="read" title="Save to To read"><i class="ph ph-tray"></i></button>`}</div></td>
     </tr>`}).join("")}</tbody></table>`;
 }
 
-const FOLDER = {read:"To read", done:"Read"};
+const FOLDER = {all:"All", read:"To read", done:"Read"};
 function renderInbox(){
-  const counts = {read:0,done:0};
-  Object.values(S.d).forEach(v => v in counts && counts[v]++);
+  const counts = {read:0,done:0,all:0};
+  Object.values(S.d).forEach(v => {counts.all++; if (v in counts) counts[v]++});
   $("#nInbox").textContent = counts.read || "";
   document.querySelectorAll("#side button[data-go]").forEach(b => {
     b.classList.toggle("on", b.dataset.go === view && (view !== "inbox" || b.dataset.f === filter));
     if (b.dataset.f) b.querySelector("span").textContent = counts[b.dataset.f] || "";
   });
-  const inFolder = ALL.filter(s => S.d[s.id] === filter);
+  const inFolder = ALL.filter(s => filter === "all" ? S.d[s.id] : S.d[s.id] === filter);
   const used = Object.keys(TOPICS).filter(k => inFolder.some(s => s.t === k));
   const isP = s => !!s.q, match = s => itopic === "all" || (itopic === "papers" ? isP(s) : s.t === itopic);
   if (itopic !== "all" && itopic !== "papers" && !used.includes(itopic)) itopic = "all";
@@ -135,15 +135,15 @@ function renderInbox(){
     <li><button class="irow${s.id===selId?" on":""}${filter==="done"?" done":""}" data-id="${s.id}">
       <span class="k mono">${TOPICS[s.t]} · ${esc(s.src)}</span>
       <b>${esc(s.h)}</b>
-      <span class="m">${s.kind} · ${s.min} min${S.notes[s.id] ? ` <i class="ph ph-note-pencil" title="Has notes"></i>` : ""}</span>
+      <span class="m">${filter === "all" ? `<span class="tg ${S.d[s.id]}">${ST2[S.d[s.id]]}</span> ` : ""}${s.kind} · ${s.min} min${S.notes[s.id] ? ` <i class="ph ph-note-pencil" title="Has notes"></i>` : ""}</span>
     </button></li>`).join("")
-    : `<li class="none">${{read:"Swipe right on a story or paper to save it here.",done:"Nothing read yet. Mark a saved story read when you finish it."}[filter]}</li>`;
+    : `<li class="none">${{all:"Nothing sorted yet. Swipe a story on Today.",read:"Swipe right on a story or paper to save it here.",done:"Nothing read yet. Swipe left on a story you already read, or mark a saved one read."}[filter]}</li>`;
   const s = ALL.find(x => x.id === selId);
   $("#idetail").innerHTML = !s ? `<div class="none">Nothing selected.</div>` : `<div class="dwrap" data-id="${s.id}">
     <div class="tools">
       <button class="iback"><i class="ph ph-caret-left"></i>Back</button>
       <a class="pri" href="${esc(s.url)}" target="_blank" rel="noopener"><i class="ph ph-arrow-up-right"></i>Open source</a>
-      ${filter !== "done" ? `<button data-m="done"><i class="ph ph-check"></i>Mark read</button>` : `<button data-m="read"><i class="ph ph-arrow-counter-clockwise"></i>Back to To read</button>`}
+      ${S.d[s.id] !== "done" ? `<button data-m="done"><i class="ph ph-check"></i>Mark read</button>` : ""}${S.d[s.id] !== "read" ? `<button data-m="read"><i class="ph ph-tray"></i>Move to To read</button>` : ""}
       <button data-m="del"><i class="ph ph-trash"></i>Remove</button>
     </div>
     ${kick(s)}
@@ -252,10 +252,10 @@ function renderInts(){
 
 const render = () => {renderTabs(); renderDeck(); renderInbox(); renderFDA(); renderCal(); renderInts()};
 
-const STAMP = {read:["Read","#2f5bd3"], skip:["Skip","#9a9aa5"]};
+const STAMP = {read:["To read","#2f5bd3"], done:["Read","#15803d"], skip:["Skip","#9a9aa5"]};
 function decide(a, card = $('#deck .card[data-depth="0"]')){
   if (!card) return;
-  const out = {read:"translate(140%,0) rotate(14deg)", skip:"translate(-140%,0) rotate(-14deg)"}[a];
+  const out = {read:"translate(140%,0) rotate(14deg)", done:"translate(-140%,0) rotate(-14deg)", skip:"translate(0,-130%)"}[a];
   const st = card.querySelector(".stamp"); st.textContent = STAMP[a][0]; st.style.color = STAMP[a][1]; st.style.opacity = 1;
   card.classList.remove("drag"); card.style.transform = out; card.style.opacity = 0;
   S.d[card.dataset.id] = a; S.at[card.dataset.id] = TK; S.hist.push(card.dataset.id); save();
@@ -269,14 +269,15 @@ function drag(card){
   card.onpointermove = e => {
     if (!on) return;
     dx = e.clientX - x0; dy = e.clientY - y0;
-    card.style.transform = `translate(${dx}px,0) rotate(${dx/22}deg)`;
-    const a = dx > 0 ? "read" : "skip";
+    card.style.transform = `translate(${dx}px,${Math.min(dy,0)}px) rotate(${dx/22}deg)`;
+    const a = dy < -60 && -dy > Math.abs(dx) ? "skip" : dx > 0 ? "read" : "done";
     st.textContent = STAMP[a][0]; st.style.color = STAMP[a][1];
-    st.style.opacity = Math.min(Math.abs(dx) / 110, 1);
+    st.style.opacity = Math.min(Math.max(Math.abs(dx), -dy) / 110, 1);
   };
   card.onpointerup = card.onpointercancel = () => {
     if (!on) return; on = false;
-    if (Math.abs(dx) > 110) return decide(dx > 0 ? "read" : "skip", card);
+    if (dy < -90 && -dy > Math.abs(dx)) return decide("skip", card);
+    if (Math.abs(dx) > 110) return decide(dx > 0 ? "read" : "done", card);
     card.classList.remove("drag"); card.style.transform = ""; st.style.opacity = 0;
   };
 }
@@ -291,7 +292,7 @@ addEventListener("keydown", e => {
     return;
   }
   if (!$("#deckview").classList.contains("on")) return;
-  const a = {ArrowRight:"read", ArrowLeft:"skip"}[e.key];
+  const a = {ArrowRight:"read", ArrowLeft:"done", ArrowUp:"skip"}[e.key];
   if (a){e.preventDefault(); decide(a)}
 });
 $("#seg").onclick = e => {const b = e.target.closest("[data-vm]"); if (b){vm = S.vm = b.dataset.vm; save(); renderTable()}};
