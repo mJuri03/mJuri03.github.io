@@ -96,9 +96,17 @@
     ],
     "co": [
       {
-        "q": "AI company story: what OpenAI, Anthropic, Google DeepMind, Meta, Microsoft, Nvidia, xAI or Mistral did this week, deals, funding, strategy or people",
+        "q": "big tech AI move this week: what OpenAI, Anthropic, Google, Meta, Microsoft, Apple, Nvidia, Samsung or Naver did, deals, launches, strategy or people",
         "category": "news",
         "days": 3
+      },
+      {
+        "q": "new AI app or software launch with a hands-on review: what it does, how well it works, who it is for",
+        "days": 7
+      },
+      {
+        "q": "rising AI startup to watch, including Korean AI startups such as Pickle, Upstage or Wrtn: what they build and why people are talking about them",
+        "days": 14
       },
       {
         "q": "in-depth profile or history of an AI company or AI lab and how it grew",
