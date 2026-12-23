@@ -77,10 +77,12 @@ for (const p of cfg.papers) jobs.push(async () => (await exa({
 
 const fresh = [...new Map((await pool(jobs)).flat().filter(Boolean).map(i => [i.id, i])).values()];
 // keep today's earlier run if the job runs twice, then rank: best score first, at most 3 picks per front-page group
-const GROUP = {eye: "eye", bio: "eye", fda: "eye", img: "ai", agent: "ai", learn: "ai", money: "money", self: "self"};
+const GROUP = {eye: "eye", bio: "eye", fda: "eye", img: "ai", agent: "ai", co: "ai", learn: "ai", money: "money", self: "self"};
 const all = [...new Map([...(store.days[TODAY] || []), ...fresh].map(i => [i.id, i])).values()].sort((a, b) => b.score - a.score);
+// the best learning piece always makes the picks, and AI gets 4 slots (the other groups 3)
+const lesson = all.findIndex(i => i.t === "learn"); if (lesson > 0) all.unshift(...all.splice(lesson, 1));
 const per = {}, picks = [], rest = [];
-for (const i of all) (picks.length < cfg.picks && (per[GROUP[i.t]] = (per[GROUP[i.t]] || 0) + 1) <= 3 ? picks : rest).push(i);
+for (const i of all) (picks.length < cfg.picks && (per[GROUP[i.t]] = (per[GROUP[i.t]] || 0) + 1) <= (GROUP[i.t] === "ai" ? 4 : 3) ? picks : rest).push(i);
 store.days[TODAY] = [...picks, ...rest].slice(0, cfg.keepPerDay).map((i, n) => ({...i, pick: n < picks.length}));
 for (const d of Object.keys(store.days)) if (d < ago(30)) delete store.days[d];
 store.updated = new Date().toISOString();

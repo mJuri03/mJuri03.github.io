@@ -1,5 +1,5 @@
 // The Morning: reads what tools/fetch.mjs writes each morning (data/items.json, data/fda.json) plus feeds.json and profile.md
-const TOPICS = {eye:"Eye trials", bio:"Biotech", fda:"FDA", img:"Imaging AI", agent:"LLMs and agents", learn:"ML basics", money:"Money", self:"Self and speaking"};
+const TOPICS = {eye:"Eye trials", bio:"Biotech", fda:"FDA", img:"Imaging AI", agent:"LLMs and agents", co:"AI companies", learn:"Learn LLMs and ML", money:"Money", self:"Self and speaking"};
 const get = (f, d) => fetch(f, {cache:"no-cache"}).then(r => r.ok ? (f.endsWith(".md") ? r.text() : r.json()) : d).catch(() => d);
 const [DATA, FD, FEEDS, PROFILE] = await Promise.all([get("data/items.json", {days:{}}), get("data/fda.json", {items:[], upcoming:[], months:[], watch:[]}), get("feeds.json", {topics:{}, papers:[]}), get("profile.md", "")]);
 const LATEST = Object.keys(DATA.days).sort().at(-1) || new Date().toISOString().slice(0,10);
@@ -37,7 +37,7 @@ $("#date").textContent = pd(LATEST).toLocaleDateString("en-US",{weekday:"long",m
 document.querySelector(".rule").textContent = DATA.updated ? "Updated " + new Date(DATA.updated).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}) : "No edition yet";
 
 // four tabs instead of nine; the finer topic still shows on each card
-const GROUP = {eye:"eye", bio:"eye", fda:"eye", img:"ai", agent:"ai", learn:"ai", money:"money", self:"self"};
+const GROUP = {eye:"eye", bio:"eye", fda:"eye", img:"ai", agent:"ai", co:"ai", learn:"ai", money:"money", self:"self"};
 const GNAME = {eye:"Eye, biotech and FDA", ai:"AI", money:"Money", self:"Self and speaking"};
 const GSHORT = {all:"All", eye:"Eye", ai:"AI", money:"Money", self:"Self"};
 const GICON = {all:"ph-squares-four", eye:"ph-eye", ai:"ph-sparkle", money:"ph-coins", self:"ph-chat-circle-text"};
