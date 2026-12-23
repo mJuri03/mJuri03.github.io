@@ -200,7 +200,7 @@ body:not([data-view="fda"]) #sfda{display:none}
 .chart .b em{position:absolute;left:50%;transform:translateX(-50%);font:500 11px var(--mono);font-style:normal;color:var(--ink);opacity:0;transition:opacity .15s;white-space:nowrap}
 .chart .b.last em,.chart .b:hover em{opacity:1}
 .axis{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:6px;text-align:center;color:var(--muted);font:500 11px var(--mono)}
-.note{display:block;margin-top:8px;color:var(--muted);font-size:11px}
+.note{display:block;margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.45}
 .soon{list-style:none;border-top:1px solid var(--line)}
 .soon li{display:grid;grid-template-columns:58px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .soon .dt{font:500 11px/1.3 var(--mono);text-transform:uppercase;color:var(--muted)}
@@ -453,7 +453,7 @@ body.app .cal,body.app .ints{max-width:1000px;padding:28px 36px 48px}
             <h3 class="fh">New drug approvals per month</h3>
             <div class="chart" id="fchart" role="img"></div>
             <div class="axis" id="faxis"></div>
-            <span class="note mono">First approvals of brand-name drugs and biologics (NDA, BLA), from openFDA. This month so far.</span>
+            <span class="note">First approvals of brand-name drugs and biologics (NDA, BLA), from openFDA. This month so far.</span>
           </div>
           <div class="fcol">
             <h3 class="fh">Coming up</h3>
