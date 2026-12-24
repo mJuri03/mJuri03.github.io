@@ -115,27 +115,11 @@
     ],
     "learn": [
       {
-        "q": "clear explainer of how large language models work: tokens, attention, transformers, training and fine-tuning",
-        "days": 365
-      },
-      {
-        "q": "practical guide to building with LLMs explained simply: prompting, RAG, evals, tool use and agents",
-        "days": 180
-      },
-      {
-        "q": "beginner-friendly explainer of a core machine learning idea such as overfitting, gradient descent, loss functions, validation or CNNs",
-        "days": 365
-      },
-      {
-        "q": "deep learning for medical image analysis explained simply, a tutorial or walkthrough",
-        "days": 365
-      },
-      {
-        "q": "clear explainer video on how machine learning, neural networks or LLMs work",
+        "q": "clear explainer video on how machine learning or neural networks work",
         "domains": [
           "youtube.com"
         ],
-        "days": 120
+        "days": 60
       }
     ],
     "money": [

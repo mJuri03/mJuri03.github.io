@@ -79,8 +79,7 @@ const fresh = [...new Map((await pool(jobs)).flat().filter(Boolean).map(i => [i.
 // keep today's earlier run if the job runs twice, then rank: best score first, at most 3 picks per front-page group
 const GROUP = {eye: "eye", bio: "eye", fda: "eye", img: "ai", agent: "ai", co: "ai", learn: "ai", money: "money", self: "self"};
 const all = [...new Map([...(store.days[TODAY] || []), ...fresh].map(i => [i.id, i])).values()].sort((a, b) => b.score - a.score);
-// the best learning piece always makes the picks, and AI gets 4 slots (the other groups 3)
-const lesson = all.findIndex(i => i.t === "learn"); if (lesson > 0) all.unshift(...all.splice(lesson, 1));
+// AI gets 4 of the picks, the other groups 3
 const per = {}, picks = [], rest = [];
 for (const i of all) (picks.length < cfg.picks && (per[GROUP[i.t]] = (per[GROUP[i.t]] || 0) + 1) <= (GROUP[i.t] === "ai" ? 4 : 3) ? picks : rest).push(i);
 // the rest of the day keeps at most 4 per topic, so one busy topic can't push the others out

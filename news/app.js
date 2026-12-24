@@ -1,5 +1,5 @@
 // The Morning: reads what tools/fetch.mjs writes each morning (data/items.json, data/fda.json) plus feeds.json and profile.md
-const TOPICS = {eye:"Eye trials", bio:"Biotech", fda:"FDA", img:"Imaging AI", agent:"LLMs and agents", co:"AI companies", learn:"Learn LLMs and ML", money:"Money", self:"Self and speaking"};
+const TOPICS = {eye:"Eye trials", bio:"Biotech", fda:"FDA", img:"Imaging AI", agent:"LLMs and agents", co:"AI companies", learn:"ML basics", money:"Money", self:"Self and speaking"};
 const get = (f, d) => fetch(f, {cache:"no-cache"}).then(r => r.ok ? (f.endsWith(".md") ? r.text() : r.json()) : d).catch(() => d);
 const [DATA, FD, FEEDS, PROFILE] = await Promise.all([get("data/items.json", {days:{}}), get("data/fda.json", {items:[], upcoming:[], months:[], watch:[]}), get("feeds.json", {topics:{}, papers:[]}), get("profile.md", "")]);
 const LATEST = Object.keys(DATA.days).sort().at(-1) || new Date().toISOString().slice(0,10);
